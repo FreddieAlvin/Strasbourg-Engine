@@ -40,7 +40,7 @@ IN2,S1,8,001-112432,Ziembiński v. Poland,yes,2,high,Defamation conviction for a
 IN2,S1,9,001-109189,Tuşalp v. Turkey,yes,2,high,Damages for an article criticising the Prime Minister.,https://hudoc.echr.coe.int/eng?i=001-109189
 IN2,S1,10,001-80865,Gorelishvili v. Georgia,yes,2,high,Journalist ordered to compensate a politician over reporting.,https://hudoc.echr.coe.int/eng?i=001-80865
 IN3,S0,1,001-167538,Constantinides v. Greece,yes,2,high,Applicant was unable to cross-examine a key witness.,https://hudoc.echr.coe.int/eng?i=001-167538
-IN3,S0,2,001-105764,Liu v. Russia (No. 2),no,0,high,"Case is primarily about expulsion/family life, not evidence or witnesses in a trial.",https://hudoc.echr.coe.int/eng?i=001-105764
+IN3,S0,2,001-105764,Liu v. Russia (No. 2),kinda,1,high,"Applicants refused access to classified material used against them (residence-permit proceedings, not a criminal trial); partial match.",https://hudoc.echr.coe.int/eng?i=001-105764
 IN3,S0,3,001-108072,Al-Khawaja and Tahery v. UK,yes,2,high,Conviction relied on absent witnesses whose statements could not be challenged.,https://hudoc.echr.coe.int/eng?i=001-108072
 IN3,S0,4,001-102282,Trepashkin v. Russia (No. 2),kinda,1,high,Some case-file access restricted to court premises; lawyers could access materials.,https://hudoc.echr.coe.int/eng?i=001-102282
 IN3,S0,5,001-154022,Yaremenko v. Ukraine (No. 2),yes,2,high,Request to cross-examine a key witness was refused.,https://hudoc.echr.coe.int/eng?i=001-154022

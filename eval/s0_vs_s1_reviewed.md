@@ -97,7 +97,7 @@ Scale from `needs.json`: **yes = 2** (central), **kinda = 1** (partial/secondary
 | Rank | HUDOC ID / case | match? | Why | Confidence |
 |---:|---|---|---|---|
 | 1 | [001-167538](https://hudoc.echr.coe.int/eng?i=001-167538) — Constantinides v. Greece | **yes** | Applicant was unable to cross-examine a key witness. | high |
-| 2 | [001-105764](https://hudoc.echr.coe.int/eng?i=001-105764) — Liu v. Russia (No. 2) | **no** | Case is primarily about expulsion/family life, not evidence or witnesses in a trial. | high |
+| 2 | [001-105764](https://hudoc.echr.coe.int/eng?i=001-105764) — Liu v. Russia (No. 2) | **kinda** | Applicants were refused access to classified material used against them, but in residence-permit proceedings rather than a criminal trial; partial match. | high |
 | 3 | [001-108072](https://hudoc.echr.coe.int/eng?i=001-108072) — Al-Khawaja and Tahery v. UK | **yes** | Conviction relied on absent witnesses whose statements could not be challenged. | high |
 | 4 | [001-102282](https://hudoc.echr.coe.int/eng?i=001-102282) — Trepashkin v. Russia (No. 2) | **kinda** | Some case-file access restricted to court premises; lawyers could access materials. | high |
 | 5 | [001-154022](https://hudoc.echr.coe.int/eng?i=001-154022) — Yaremenko v. Ukraine (No. 2) | **yes** | Request to cross-examine a key witness was refused. | high |

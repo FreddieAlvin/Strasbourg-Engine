@@ -14,7 +14,7 @@ IN2,S0,10,001-111626,Ciesielczyk v. Poland,no,0,medium,Sanction concerned statem
 IN2,S1,1,001-151007,Cojocaru v. Romania,yes,2,medium,Journalistic publication involving a mayor/politician and Article 10 sanctions.,https://hudoc.echr.coe.int/eng?i=001-151007
 IN2,S1,3,001-95810,Flux v. Moldova (No. 7),yes,2,medium,Newspaper defamation dispute concerning a public official.,https://hudoc.echr.coe.int/eng?i=001-95810
 IN2,S1,5,001-67457,Karhuvaara and Iltalehti v. Finland,kinda,1,high,"Article primarily about criminal conduct of politician’s husband, though the MP was named.",https://hudoc.echr.coe.int/eng?i=001-67457
-IN3,S0,2,001-105764,Liu v. Russia (No. 2),no,0,high,"Case is primarily about expulsion/family life, not evidence or witnesses in a trial.",https://hudoc.echr.coe.int/eng?i=001-105764
+IN3,S0,2,001-105764,Liu v. Russia (No. 2),kinda,1,high,"Applicants refused access to classified material used against them (residence-permit proceedings, not a criminal trial); partial match.",https://hudoc.echr.coe.int/eng?i=001-105764
 IN3,S0,4,001-102282,Trepashkin v. Russia (No. 2),kinda,1,high,Some case-file access restricted to court premises; lawyers could access materials.,https://hudoc.echr.coe.int/eng?i=001-102282
 IN3,S0,6,001-81682,Gecas v. Lithuania,yes,2,medium,Fair-trial dispute involving access to classified evidence.,https://hudoc.echr.coe.int/eng?i=001-81682
 IN3,S0,8,001-178174,Kamenos v. Cyprus,no,0,high,Article 6 complaint concerns judge impartiality/disciplinary tribunal structure.,https://hudoc.echr.coe.int/eng?i=001-178174

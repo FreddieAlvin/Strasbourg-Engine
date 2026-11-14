@@ -18,3 +18,5 @@ data/processed/
 
 # Evaluation scratch output (runs and results are regenerated; qrels and needs are NOT ignored)
 eval/runs/*.tmp
+
+*.zip

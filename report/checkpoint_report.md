@@ -187,24 +187,24 @@ Besides the top-10 lists, `compare.py` reports overlap between setups per need (
 |---|---:|---:|---:|---:|---:|---:|
 | IN1 | 1.00 | 1.00 | 1.00 | 1.00 | 0.77 | 0.77 |
 | IN2 | 0.80 | 0.90 | 0.87 | 0.96 | 0.62 | 0.64 |
-| IN3 | 0.70 | 1.00 | 0.74 | 1.00 | 0.42 | 0.83 |
+| IN3 | 0.70 | 1.00 | 0.81 | 1.00 | 0.42 | 0.83 |
 | IN4 | 0.50 | 0.60 | 0.86 | 1.00 | 0.75 | 1.00 |
 | IN5 | 1.00 | 1.00 | 1.00 | 1.00 | 0.71 | 0.71 |
 | IN6 | 1.00 | 1.00 | 1.00 | 1.00 | 0.83 | 0.83 |
 | IN7 | 0.90 | 0.90 | 0.94 | 0.95 | 0.72 | 0.74 |
-| **Macro** | **0.84** | **0.91** | **0.92** | **0.99** | **0.69** | **0.79** |
+| **Macro** | **0.84** | **0.91** | **0.93** | **0.99** | **0.69** | **0.79** |
 
 More measures (P@5, R@10, RR, graded@10): `eval/results.md` and `eval/trec/trec_results.md`. Charts: `report/figures/s0_vs_s1_metrics.png` and
 `report/figures/s0_vs_s1_pr_curves.png` (precision-recall; curves fall to 0 once the 10 returned cases are exhausted, because only 10 per setup were judged).
 
 ### 4.3 Discussion
 
-**S1 is never worse and is clearly better on 3 of 7 needs** (nDCG@10 difference: IN3 +0.26, IN4 +0.14, IN2 +0.09).
+**S1 is never worse and is clearly better on 3 of 7 needs** (nDCG@10 difference: IN3 +0.19, IN4 +0.14, IN2 +0.09).
 IN7 differs only marginally (+0.01, same P@10) and IN1, IN5, IN6 are tied. Averaged over the needs, P@10 goes from 0.84 to 0.91.
 
 - **IN3 (fair trial, access to evidence/witnesses) is the clearest gain** (P@10 0.70 to 1.00). S0's top 10 contains
-  Liu v. Russia (No. 2), judged not relevant (expulsion/family life), Kamenos v. Cyprus (judge impartiality), and a partial match
-  (Trepashkin v. Russia (No. 2)). S1 returns ten relevant cases. The query is long and uses wording such as "cross-examine
+  Kamenos v. Cyprus (judge impartiality, not relevant) and two partial matches: Liu v. Russia (No. 2) (classified material
+  withheld, but in residence-permit proceedings rather than a trial) and Trepashkin v. Russia (No. 2). S1 returns ten relevant cases. The query is long and uses wording such as "cross-examine
   witnesses" and "classified evidence"; stemming and stopword removal let more of the query's terms count towards the right cases.
 - **IN4 (religious symbols) is the hardest need for both setups** (P@10 0.50 / 0.60). Every relevant case found by either setup
   (6 in the pool) is at ranks 1-6 in S1, so nDCG is 1.00, but ranks 7-10 are filled by neighbouring cases: religious imagery
@@ -227,9 +227,10 @@ IN7 differs only marginally (+0.01, same P@10) and IN1, IN5, IN6 are tied. Avera
 1. **Small evaluation**: 7 needs, top 10 only, one pool. Per-need differences are descriptive; no significance test is claimed.
 2. **Pooled estimates**: MAP, recall and the P-R curves use the pool as the relevant set, so they only compare these two setups. True recall is unknown.
    Relevance is graded (0/1/2) here, while tutorial 06 uses binary judgments; binary measures use `yes` only.
-3. **Labels must be verified by the team**: the judgments were produced as an annotated review sheet and are marked provisional.
-   `eval/to_verify.csv` lists the 44 judgments to re-check (every `medium` confidence one plus all partial and non-relevant labels); change `eval/qrels.csv`
-   where you disagree and re-run `python src/evaluate.py`.
+3. **Label checking is partial**: the judgments started as an annotated review sheet. The 44 judgments flagged in `eval/to_verify.csv`
+   (every `medium` confidence one plus all partial and non-relevant labels) were re-checked by hand by a team member; one changed
+   (IN3, S0, Liu v. Russia (No. 2): not relevant to partial). The other 96 labels (`yes`, high confidence) were not re-checked one by one,
+   and no second assessor was used, so we report no inter-assessor agreement.
 4. **IN5 filter**: Southern Europe is defined as the UN M49 region plus Cyprus, excluding Turkey and Bulgaria. The group should confirm this choice.
 5. **Not yet explored**: the `paragraphs` core, boosts on `facts_intro_en`/`rationale_text_en`, phrase boosts, and semantic/vector retrieval are
    all indexed or planned but not part of the compared setups.
