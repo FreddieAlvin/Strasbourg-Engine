@@ -1,12 +1,15 @@
 """Build the Solr-ready collection from the raw ECtHR-NAACL2021 splits.
 
 Input:  data/{train,dev,test}.jsonl        (raw dataset, one case per line)
+        data/external/m49.csv              UN M49 regions       (from src/fetch_external.py)
+        data/external/wikidata_states.csv  Wikidata state items (from src/fetch_external.py)
 Output: data/processed/cases.jsonl         one object per case            -> Solr core "cases"
         data/processed/paragraphs.jsonl    one object per fact paragraph  -> Solr core "paragraphs"
 
 Usage:  python src/prepare.py
 """
 
+import csv
 import json
 import re
 from collections import Counter
@@ -14,9 +17,23 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RAW_DIR = ROOT / "data"
+EXTERNAL_DIR = ROOT / "data" / "external"
 OUT_DIR = ROOT / "data" / "processed"
 SPLITS = ["train", "dev", "test"]
 INTRO_PARAGRAPHS = 3  # first paragraphs of the facts: applicant and background
+
+# Respondent-state names in the ECtHR data that differ from the UN M49 country names -> ISO alpha-3.
+# All other names match M49 after upper-casing (e.g. "POLAND" = "Poland").
+STATE_ALIASES = {
+    "BOSNIA & HERZEGOVINA": "BIH",
+    "CZECH REPUBLIC": "CZE",        # M49: "Czechia"
+    "FORMER YUGOSLAV MACEDONIA": "MKD",
+    "MOLDOVA": "MDA",               # M49: "Republic of Moldova"
+    "NETHERLANDS": "NLD",           # M49: "Netherlands (Kingdom of the)"
+    "RUSSIA": "RUS",                # M49: "Russian Federation"
+    "TURKEY": "TUR",                # M49: "Türkiye"
+    "UNITED KINGDOM": "GBR",        # M49: "United Kingdom of Great Britain and Northern Ireland"
+}
 
 # Article titles from the European Convention on Human Rights and its Protocols.
 # "P1-1" = Protocol No. 1, Article 1. Source: https://www.echr.coe.int/documents/d/echr/convention_ENG
@@ -90,7 +107,34 @@ def load_raw():
                 yield case
 
 
-def build_case(raw):
+def load_states():
+    """Link table: ECtHR state name (e.g. "RUSSIA") -> ISO code, M49 region/sub-region, Wikidata QID."""
+    with open(EXTERNAL_DIR / "wikidata_states.csv", encoding="utf-8") as f:
+        qids = {row["iso3"]: row["wikidata_qid"] for row in csv.DictReader(f)}
+    states = {}
+    with open(EXTERNAL_DIR / "m49.csv", encoding="utf-8") as f:
+        for row in csv.DictReader(f):
+            info = {"iso3": row["iso3"], "region": row["region"], "subregion": row["subregion"],
+                    "wikidata": qids.get(row["iso3"])}
+            states[row["m49_name"].upper()] = info
+            states[row["iso3"]] = info
+    for name, iso3 in STATE_ALIASES.items():
+        states[name] = states[iso3]
+    return states
+
+
+def link_states(names, states):
+    """Linked fields for a list of respondent states; names without a match are left out (see report())."""
+    linked = [states[n] for n in names if n in states]
+    return {
+        "defendant_iso3": [s["iso3"] for s in linked],
+        "defendant_region": sorted({s["region"] for s in linked}),
+        "defendant_subregion": sorted({s["subregion"] for s in linked}),
+        "defendant_wikidata": [s["wikidata"] for s in linked if s["wikidata"]],
+    }
+
+
+def build_case(raw, states):
     numbers, facts = zip(*(clean_paragraph(p) for p in raw["facts"]))
     facts = list(facts)
     alleged = sorted(set(raw["allegedly_violated_articles"]))
@@ -107,6 +151,7 @@ def build_case(raw):
         "split": raw["split"],
         "applicants": raw["applicants"],
         "defendants": raw["defendants"],
+        **link_states(raw["defendants"], states),
         "alleged_articles": alleged,
         "violated_articles": violated,
         "alleged_article_names": article_names(alleged),
@@ -136,6 +181,8 @@ def build_paragraphs(case):
             "is_rationale": i in silver,
             "year": case["year"],
             "defendants": case["defendants"],
+            "defendant_iso3": case["defendant_iso3"],
+            "defendant_subregion": case["defendant_subregion"],
             "alleged_articles": case["alleged_articles"],
             "violated_articles": case["violated_articles"],
             "outcome": case["outcome"],
@@ -164,11 +211,15 @@ def report(cases):
     print(f"With rationales: {sum(bool(c['silver_rationales']) for c in cases)} silver, "
           f"{sum(bool(c['gold_rationales']) for c in cases)} gold")
     print(f"Unknown article codes (no name): {dict(unknown)}")
+    unlinked = Counter(c["id"] for c in cases if len(c["defendant_iso3"]) != len(c["defendants"]))
+    print(f"States linked to M49/Wikidata: {len({i for c in cases for i in c['defendant_iso3']})}, "
+          f"cases with an unlinked state: {len(unlinked)}")
 
 
 def main():
     OUT_DIR.mkdir(parents=True, exist_ok=True)
-    cases = [build_case(raw) for raw in load_raw()]
+    states = load_states()
+    cases = [build_case(raw, states) for raw in load_raw()]
     report(cases)
     write_jsonl(cases, OUT_DIR / "cases.jsonl")
     write_jsonl((p for case in cases for p in build_paragraphs(case)), OUT_DIR / "paragraphs.jsonl")

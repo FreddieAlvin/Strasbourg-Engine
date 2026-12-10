@@ -12,6 +12,12 @@
         "tokenizer": { "class": "solr.StandardTokenizerFactory" },
         "filters": [ { "class": "solr.LowerCaseFilterFactory" } ]
       }
+    },
+    {
+      "name": "vector_384",
+      "class": "solr.DenseVectorField",
+      "vectorDimension": "384",
+      "similarityFunction": "cosine"
     }
   ],
   "add-field": [
@@ -23,8 +29,11 @@
     { "name": "is_rationale",      "type": "boolean",    "stored": true },
     { "name": "year",              "type": "pint",       "stored": true },
     { "name": "defendants",        "type": "string",     "stored": true, "multiValued": true },
+    { "name": "defendant_iso3",    "type": "string",     "stored": true, "multiValued": true },
+    { "name": "defendant_subregion", "type": "string",   "stored": true, "multiValued": true },
     { "name": "alleged_articles",  "type": "string",     "stored": true, "multiValued": true },
     { "name": "violated_articles", "type": "string",     "stored": true, "multiValued": true },
-    { "name": "outcome",           "type": "string",     "stored": true }
+    { "name": "outcome",           "type": "string",     "stored": true },
+    { "name": "vector",            "type": "vector_384", "stored": false }
   ]
 }

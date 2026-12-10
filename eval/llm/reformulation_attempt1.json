@@ -1,0 +1,122 @@
+{
+  "IN1": [
+    "self-incriminating statement",
+    "obtained under duress",
+    "extorted admission",
+    "custodial assault",
+    "physical abuse",
+    "bruises and haematomas",
+    "forensic medical examination",
+    "law enforcement officers"
+  ],
+  "IN2": [
+    "newspaper editor",
+    "found guilty",
+    "libel",
+    "slander",
+    "insult",
+    "published piece",
+    "elected representative",
+    "member of parliament"
+  ],
+  "IN3": [
+    "equality of arms",
+    "adversarial proceedings",
+    "confidential material",
+    "secret documents",
+    "non-disclosure",
+    "question prosecution",
+    "anonymous informants",
+    "absent deponents"
+  ],
+  "IN4": [
+    "prohibition",
+    "religious attire",
+    "Islamic scarf",
+    "head covering",
+    "conspicuous signs",
+    "educational institution",
+    "university premises",
+    "employment setting"
+  ],
+  "IN5": [
+    "lack of personal space",
+    "square metres",
+    "detention facility",
+    "remand centre",
+    "hygiene",
+    "inadequate ventilation",
+    "unscreened toilet",
+    "infestation"
+  ],
+  "IN6": [
+    "expulsion",
+    "removal order",
+    "deportation",
+    "real risk",
+    "inhuman treatment",
+    "degrading punishment",
+    "asylum seeker",
+    "destination state"
+  ],
+  "IN7": [
+    "airstrike",
+    "artillery fire",
+    "indiscriminate attack",
+    "non-combatants",
+    "fatalities",
+    "armed conflict",
+    "security forces",
+    "combat zone"
+  ],
+  "IN8": [
+    "domestic violence",
+    "spousal abuse",
+    "restraining order",
+    "failure to intervene",
+    "physical assaults",
+    "death threats",
+    "emergency calls",
+    "protective measures"
+  ],
+  "IN9": [
+    "termination of employment",
+    "whistleblower",
+    "internal irregularities",
+    "disclosing misconduct",
+    "breach of loyalty",
+    "disciplinary sanction",
+    "unlawful dismissal",
+    "public interest"
+  ],
+  "IN10": [
+    "industrial plant",
+    "toxic emissions",
+    "environmental hazard",
+    "noxious fumes",
+    "residential area",
+    "chemical waste",
+    "health problems",
+    "proximity"
+  ],
+  "IN11": [
+    "media professional",
+    "correspondent",
+    "assaulted",
+    "murdered",
+    "shot dead",
+    "investigative reporting",
+    "professional activities",
+    "harassment"
+  ],
+  "IN12": [
+    "same-sex partners",
+    "homosexual",
+    "civil union",
+    "registered partnership",
+    "legal recognition",
+    "spousal benefits",
+    "survivor pension",
+    "differential treatment"
+  ]
+}

@@ -8,6 +8,8 @@ Usage:
     python src/index.py cases           # only the cases core
     python src/index.py cases --schemaless   # let Solr guess field types (smoke test)
 
+The paragraph vectors (src/embed.py) are indexed with the paragraphs when data/processed/paragraphs.npy exists.
+
 Requires the Solr container from docker-compose.yml to be running.
 """
 import argparse
@@ -26,7 +28,8 @@ DEFAULT_CONF = "/opt/solr/server/solr/configsets/_default/conf"
 
 CORES = {
     "cases":      {"docs": PROCESSED / "cases.jsonl",    "schema": ROOT / "solr" / "schema_cases.json",    "batch": 500},
-    "paragraphs": {"docs": PROCESSED / "paragraphs.jsonl", "schema": ROOT / "solr" / "schema_paragraphs.json", "batch": 5000},
+    "paragraphs": {"docs": PROCESSED / "paragraphs.jsonl", "schema": ROOT / "solr" / "schema_paragraphs.json", "batch": 2000,
+                   "vectors": PROCESSED / "paragraphs.npy"},
 }
 
 
@@ -54,7 +57,19 @@ def apply_schema(core, schema_file):
         check(requests.post(f"{SOLR}/{core}/schema", json=json.load(f)))
 
 
-def post_documents(core, docs_file, batch_size):
+def load_vectors(path):
+    """Vectors and the paragraph id of each row, or (None, None) when they were not computed."""
+    if path is None or not path.exists():
+        return None, None
+    import numpy as np   # only needed for the semantic setups
+    ids = Path(f"{path}.ids").read_text(encoding="utf-8").split()
+    return np.load(path, mmap_mode="r"), ids
+
+
+def post_documents(core, docs_file, batch_size, vectors_file=None):
+    vectors, vector_ids = load_vectors(vectors_file)
+    if vectors_file is not None and vectors is None:
+        print(f"[{core}] {vectors_file.name} not found: indexing without vectors (S2 and S3 will not work)")
     session = requests.Session()
     batch, total, start = [], 0, time.time()
 
@@ -66,8 +81,13 @@ def post_documents(core, docs_file, batch_size):
         print(f"\r  {core}: {total} docs indexed", end="", flush=True)
 
     with open(docs_file, encoding="utf-8") as f:
-        for line in f:
-            batch.append(json.loads(line))
+        for row, line in enumerate(f):
+            doc = json.loads(line)
+            if vectors is not None:
+                if vector_ids[row] != doc["id"]:
+                    raise SystemExit(f"vector {row} belongs to {vector_ids[row]}, not {doc['id']} - run src/embed.py again")
+                doc["vector"] = [round(float(x), 7) for x in vectors[row]]
+            batch.append(doc)
             if len(batch) >= batch_size:
                 flush()
     if batch:
@@ -78,9 +98,13 @@ def post_documents(core, docs_file, batch_size):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("cores", nargs="*", choices=list(CORES), help="default: all cores")
+    # No `choices=` here: before Python 3.12, argparse rejects an empty nargs="*" list against choices.
+    parser.add_argument("cores", nargs="*", help=f"any of {', '.join(CORES)} (default: all cores)")
     parser.add_argument("--schemaless", action="store_true", help="skip our schema; Solr guesses field types")
     args = parser.parse_args()
+    unknown = [c for c in args.cores if c not in CORES]
+    if unknown:
+        parser.error(f"unknown core(s): {', '.join(unknown)} (choose from {', '.join(CORES)})")
 
     for core in args.cores or list(CORES):
         cfg = CORES[core]
@@ -92,7 +116,7 @@ def main():
             print(f"[{core}] applying {cfg['schema'].name}")
             apply_schema(core, cfg["schema"])
         print(f"[{core}] indexing")
-        post_documents(core, cfg["docs"], cfg["batch"])
+        post_documents(core, cfg["docs"], cfg["batch"], None if args.schemaless else cfg.get("vectors"))
         num_docs = check(requests.get(f"{SOLR}/{core}/select", params={"q": "*:*", "rows": 0}))["response"]["numFound"]
         print(f"[{core}] numDocs = {num_docs}")
 

@@ -1,6 +1,6 @@
 {
-  "version": "draft-2026-10-12",
-  "notes": "Information needs for the Strasbourg Engine. 'query' is what a user types: it is run unchanged by every retrieval setup and must not be tuned per setup once frozen. 'filter' is a fixed constraint of the need, applied identically by every setup. 'description' and 'narrative' are the criteria assessors judge against. 'type' characterises the need (for slides and report analysis); it is not used by retrieval.",
+  "version": "2026-11-25 (IN1-IN7 frozen 2026-10-12, IN8-IN12 added and frozen 2026-11-25)",
+  "notes": "Information needs for the Strasbourg Engine. 'query' is what a user types: it is run unchanged by every retrieval setup and must not be tuned per setup once frozen. 'filter' is a fixed constraint of the need, applied identically by every setup. 'description' and 'narrative' are the criteria assessors judge against. 'type' characterises the need (for slides and report analysis); it is not used by retrieval. IN8-IN12 were added for the final system: their queries use everyday words on purpose, which favours semantic search; IN12 is a control that the lexical setup already handles. IN1-IN7 choose the final setup (S4), IN8-IN12 confirm it.",
   "relevance_scale": {
     "2": "Relevant: the situation described in the need is a central element of the case's facts",
     "1": "Partially relevant: the situation is present but secondary, or matches the narrative only in part",
@@ -72,8 +72,8 @@
       "query": "overcrowded prison cells poor sanitary conditions",
       "description": "Cases against Southern European states concerning overcrowding and inadequate sanitary conditions in detention centres.",
       "narrative": "Relevant: facts describe cell size or number of inmates, insufficient personal space, lack of toilets, hygiene, ventilation or hot water in a prison, remand centre or police or immigration detention facility of a Southern European state. Not relevant: complaints only about the length or lawfulness of detention, or ill-treatment by guards without a description of material conditions.",
-      "filter": "defendants:(ALBANIA OR ANDORRA OR \"BOSNIA & HERZEGOVINA\" OR CROATIA OR CYPRUS OR \"FORMER YUGOSLAV MACEDONIA\" OR \"NORTH MACEDONIA\" OR GREECE OR ITALY OR MALTA OR MONTENEGRO OR PORTUGAL OR \"SAN MARINO\" OR SERBIA OR SLOVENIA OR SPAIN)",
-      "filter_note": "Southern Europe = UN M49 'Southern Europe' region plus Cyprus (Turkey and Bulgaria excluded). Group decision to confirm."
+      "filter": "defendant_subregion:\"Southern Europe\" OR defendant_iso3:CYP",
+      "filter_note": "Southern Europe = UN M49 'Southern Europe' sub-region (linked from data/external/m49.csv) plus Cyprus, which M49 places in Western Asia; Turkey (Western Asia) and Bulgaria (Eastern Europe) are excluded. Selects the same 1,749 cases as the earlier hand-written list of 16 state names. Group decision to confirm."
     },
     {
       "id": "IN6",
@@ -95,6 +95,66 @@
       "query": "aerial bombardment shelling civilians killed military operation",
       "description": "Cases where civilians were killed or injured, or property destroyed, by aerial bombardment or shelling during military operations.",
       "narrative": "Relevant: deaths, injuries or destruction of homes and property caused by air strikes, artillery or mortar shelling in the course of military or security operations. Not relevant: terrorist bomb attacks and prosecutions of bombers; disappearances or extrajudicial killings without an attack; landmine accidents.",
+      "filter": null
+    },
+    {
+      "id": "IN8",
+      "title": "Domestic violence not prevented by the authorities",
+      "type": "T2",
+      "secondary_types": [
+        "T1"
+      ],
+      "query": "police did not protect woman from violent husband",
+      "description": "Cases where a person was abused by a partner, former partner or family member and complains that the authorities failed to protect them.",
+      "narrative": "Relevant: physical, sexual or psychological violence or threats by a current or former spouse, partner or other family member, where the facts describe what the police, prosecutors, courts or social services did or failed to do about it, including killings that followed ignored complaints. Not relevant: violence by strangers, police or prison staff; rape or abuse outside a family or intimate relationship; divorce or custody disputes with no violence; a violent relationship mentioned only as background.",
+      "filter": null
+    },
+    {
+      "id": "IN9",
+      "title": "Whistleblowers punished for reporting wrongdoing",
+      "type": "T2",
+      "secondary_types": [
+        "T4"
+      ],
+      "query": "employee dismissed for exposing wrongdoing at work",
+      "description": "Cases where an employee or public servant was dismissed, sanctioned or prosecuted for disclosing or reporting misconduct in their workplace or institution.",
+      "narrative": "Relevant: dismissal, disciplinary measures, civil or criminal sanctions against an employee, official, judge or professional because they reported or made public corruption, illegality, danger or abuse in the organisation they work for. Not relevant: dismissal for other reasons (redundancy, performance, political past, trade-union activity, religious or private conduct); journalists sanctioned for their reporting; defamation with no employment or institutional relation.",
+      "filter": null
+    },
+    {
+      "id": "IN10",
+      "title": "Homes affected by industrial pollution",
+      "type": "T2",
+      "secondary_types": [
+        "T1"
+      ],
+      "query": "families living next to a polluting factory",
+      "description": "Cases where applicants complain that pollution or nuisance from an industrial site, mine, waste facility or similar harms their home, health or private life.",
+      "narrative": "Relevant: emissions, noise, vibration, contamination of air, water or soil, or a risk of accident from a factory, mine, power station, waste site or similar industrial activity near the applicant's home. Partially relevant: the same harm from roads, airports, farms or businesses such as bars. Not relevant: workplace exposure; planning, property or expropriation disputes with no environmental harm; environmental activism with no effect on the applicant's surroundings.",
+      "filter": null
+    },
+    {
+      "id": "IN11",
+      "title": "Violence against journalists",
+      "type": "T1",
+      "secondary_types": [
+        "T4"
+      ],
+      "query": "reporter attacked or killed because of their work",
+      "description": "Cases where a journalist or media worker was physically attacked, abducted or killed, or threatened with violence, in connection with their work.",
+      "narrative": "Relevant: killing, assault, abduction, ill-treatment or threats of violence against a journalist, editor, photographer or media worker connected, or alleged to be connected, with their work, by State agents or private persons, including inadequate investigations. Not relevant: defamation convictions, fines, searches, confiscation or detention of journalists with no violence; victims of violence who are not media workers; a journalist who is only a witness or reports on the events.",
+      "filter": null
+    },
+    {
+      "id": "IN12",
+      "title": "Legal recognition and rights of same-sex couples",
+      "type": "T4",
+      "secondary_types": [
+        "T2"
+      ],
+      "query": "gay couple refused rights given to married couples",
+      "description": "Cases where same-sex partners were refused a right, benefit or legal recognition available to different-sex or married couples.",
+      "narrative": "Relevant: refusal of marriage or civil partnership, recognition of a foreign marriage, tenancy succession, pension, social insurance, residence permit, adoption or parental rights to a same-sex couple or to one of the partners because of their sexual orientation. Partially relevant: the same refusal where one spouse changed gender, or a different-sex unmarried couple complains of being excluded from a same-sex scheme. Not relevant: assemblies, hate speech, ill-treatment or criminal law concerning homosexuality with no couple right at stake.",
       "filter": null
     }
   ]

@@ -1,0 +1,122 @@
+{
+  "IN1": [
+    "self-incriminating statement",
+    "duress",
+    "interrogation",
+    "bruises",
+    "medical certificate",
+    "physical force",
+    "custody",
+    "extorted"
+  ],
+  "IN2": [
+    "newspaper",
+    "libel",
+    "slander",
+    "reputation",
+    "damages",
+    "minister",
+    "editor",
+    "publication"
+  ],
+  "IN3": [
+    "adversarial proceedings",
+    "equality of arms",
+    "secret",
+    "national security",
+    "non-disclosure",
+    "anonymous",
+    "testimony",
+    "defence rights"
+  ],
+  "IN4": [
+    "prohibition",
+    "garment",
+    "head covering",
+    "turban",
+    "cross",
+    "pupil",
+    "teacher",
+    "dress code"
+  ],
+  "IN5": [
+    "floor space",
+    "square metres",
+    "detention facility",
+    "bunk beds",
+    "hygiene",
+    "ventilation",
+    "sanitation",
+    "toilet"
+  ],
+  "IN6": [
+    "expulsion",
+    "removal",
+    "deportation order",
+    "asylum seeker",
+    "refoulement",
+    "diplomatic assurances",
+    "persecution",
+    "inhuman treatment"
+  ],
+  "IN7": [
+    "airstrike",
+    "artillery",
+    "explosives",
+    "armed conflict",
+    "villagers",
+    "casualties",
+    "fatalities",
+    "bombing"
+  ],
+  "IN8": [
+    "domestic violence",
+    "assault",
+    "spouse",
+    "restraining order",
+    "emergency call",
+    "injuries",
+    "threats",
+    "criminal investigation"
+  ],
+  "IN9": [
+    "whistle-blower",
+    "termination of employment",
+    "disclosure",
+    "corruption",
+    "irregularities",
+    "employer",
+    "disciplinary",
+    "reinstatement"
+  ],
+  "IN10": [
+    "toxic emissions",
+    "industrial plant",
+    "environmental",
+    "noise",
+    "odours",
+    "waste",
+    "residents",
+    "health problems"
+  ],
+  "IN11": [
+    "correspondent",
+    "assassinated",
+    "murdered",
+    "beaten",
+    "investigative",
+    "media",
+    "threats",
+    "impunity"
+  ],
+  "IN12": [
+    "same-sex",
+    "partner",
+    "civil union",
+    "registered partnership",
+    "cohabitation",
+    "discrimination",
+    "sexual orientation",
+    "spouses"
+  ]
+}

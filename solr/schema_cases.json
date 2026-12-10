@@ -12,6 +12,57 @@
         "tokenizer": { "class": "solr.StandardTokenizerFactory" },
         "filters": [ { "class": "solr.LowerCaseFilterFactory" } ]
       }
+    },
+    {
+      "name": "text_en_stem",
+      "class": "solr.TextField",
+      "positionIncrementGap": "100",
+      "indexAnalyzer": {
+        "tokenizer": { "class": "solr.StandardTokenizerFactory" },
+        "filters": [
+          { "class": "solr.ASCIIFoldingFilterFactory", "preserveOriginal": false },
+          { "class": "solr.LowerCaseFilterFactory" },
+          { "class": "solr.EnglishPossessiveFilterFactory" },
+          { "class": "solr.StopFilterFactory", "words": "lang/stopwords_en.txt", "ignoreCase": true },
+          { "class": "solr.PorterStemFilterFactory" }
+        ]
+      },
+      "queryAnalyzer": {
+        "tokenizer": { "class": "solr.StandardTokenizerFactory" },
+        "filters": [
+          { "class": "solr.ASCIIFoldingFilterFactory", "preserveOriginal": false },
+          { "class": "solr.LowerCaseFilterFactory" },
+          { "class": "solr.EnglishPossessiveFilterFactory" },
+          { "class": "solr.StopFilterFactory", "words": "lang/stopwords_en.txt", "ignoreCase": true },
+          { "class": "solr.PorterStemFilterFactory" }
+        ]
+      }
+    },
+    {
+      "name": "text_en_stem_b05",
+      "class": "solr.TextField",
+      "positionIncrementGap": "100",
+      "similarity": { "class": "solr.BM25SimilarityFactory", "k1": "1.2", "b": "0.5" },
+      "indexAnalyzer": {
+        "tokenizer": { "class": "solr.StandardTokenizerFactory" },
+        "filters": [
+          { "class": "solr.ASCIIFoldingFilterFactory", "preserveOriginal": false },
+          { "class": "solr.LowerCaseFilterFactory" },
+          { "class": "solr.EnglishPossessiveFilterFactory" },
+          { "class": "solr.StopFilterFactory", "words": "lang/stopwords_en.txt", "ignoreCase": true },
+          { "class": "solr.PorterStemFilterFactory" }
+        ]
+      },
+      "queryAnalyzer": {
+        "tokenizer": { "class": "solr.StandardTokenizerFactory" },
+        "filters": [
+          { "class": "solr.ASCIIFoldingFilterFactory", "preserveOriginal": false },
+          { "class": "solr.LowerCaseFilterFactory" },
+          { "class": "solr.EnglishPossessiveFilterFactory" },
+          { "class": "solr.StopFilterFactory", "words": "lang/stopwords_en.txt", "ignoreCase": true },
+          { "class": "solr.PorterStemFilterFactory" }
+        ]
+      }
     }
   ],
   "add-field": [
@@ -21,6 +72,10 @@
     { "name": "year",                   "type": "pint",       "stored": true },
     { "name": "split",                  "type": "string",     "stored": true },
     { "name": "defendants",             "type": "string",     "stored": true, "multiValued": true },
+    { "name": "defendant_iso3",         "type": "string",     "stored": true, "multiValued": true },
+    { "name": "defendant_region",       "type": "string",     "stored": true, "multiValued": true },
+    { "name": "defendant_subregion",    "type": "string",     "stored": true, "multiValued": true },
+    { "name": "defendant_wikidata",     "type": "string",     "stored": true, "multiValued": true },
     { "name": "applicants",             "type": "text_basic", "stored": true, "multiValued": true },
     { "name": "alleged_articles",       "type": "string",     "stored": true, "multiValued": true },
     { "name": "violated_articles",      "type": "string",     "stored": true, "multiValued": true },
@@ -34,6 +89,20 @@
     { "name": "gold_rationales",        "type": "pint",       "stored": true, "indexed": false, "multiValued": true },
     { "name": "para_numbers",           "type": "pint",       "stored": true, "indexed": false, "multiValued": true },
     { "name": "n_paragraphs",           "type": "pint",       "stored": true },
-    { "name": "n_words",                "type": "pint",       "stored": true }
+    { "name": "n_words",                "type": "pint",       "stored": true },
+    { "name": "title_en",               "type": "text_en_stem", "stored": false },
+    { "name": "facts_en",               "type": "text_en_stem", "stored": false, "multiValued": true },
+    { "name": "facts_intro_en",         "type": "text_en_stem", "stored": false, "multiValued": true },
+    { "name": "rationale_en",           "type": "text_en_stem", "stored": false, "multiValued": true },
+    { "name": "title_en_b05",           "type": "text_en_stem_b05", "stored": false },
+    { "name": "facts_en_b05",           "type": "text_en_stem_b05", "stored": false, "multiValued": true }
+  ],
+  "add-copy-field": [
+    { "source": "title",          "dest": "title_en" },
+    { "source": "facts",          "dest": "facts_en" },
+    { "source": "facts_intro",    "dest": "facts_intro_en" },
+    { "source": "rationale_text", "dest": "rationale_en" },
+    { "source": "title",          "dest": "title_en_b05" },
+    { "source": "facts",          "dest": "facts_en_b05" }
   ]
 }

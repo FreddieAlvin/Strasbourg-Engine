@@ -1,0 +1,3 @@
+# Semantic and hybrid search (S2, S3, their experiments and S4), in .venv; installs torch (about 1.3 GB).
+requests>=2.31
+sentence-transformers==6.3.0
