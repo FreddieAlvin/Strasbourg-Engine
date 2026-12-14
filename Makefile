@@ -48,12 +48,14 @@ final: qrels      ## after judging: choose S4 (IN1-IN7), score S0-S4, interface 
 	$(PY) src/evaluate.py --setups S0 S1 S2 S3 S3.1 S3.2 S3.3 S3.4 S4
 	$(PY) src/pooled_eval.py S0 S1 S2 S3 S3.1 S3.2 S3.3 S3.4 S4
 	$(PY) docs/build_final_deck.py
+	$(PY) docs/deck_to_pdf.py
 
 app:              ## the interface on http://localhost:8765 (needs Solr for live search)
 	.venv/bin/python src/app.py
 
 deck:
 	$(PY) docs/build_final_deck.py
+	$(PY) docs/deck_to_pdf.py
 
 evaluate: qrels   ## S0 vs S1, pool and runs = top 10: metrics, LaTeX tables, PR curve, P@10 chart, trec_eval checks
 	$(PY) src/evaluate.py --setups S0 S1

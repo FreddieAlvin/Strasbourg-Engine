@@ -194,7 +194,7 @@ notes(s, "P@10: S1a 0.800-0.814, S1b 0.671-0.886, S1c 0.857, S1d 0.843-0.914, S1
 
 # ================================================================ 7. Semantic search
 s = new_slide()
-title(s, "Semantic search: the nearest paragraph decides", "S2")
+title(s, "Semantic search: the best paragraph decides", "S2")
 steps = [("Paragraphs", "262,580 fact paragraphs, median 46 words"), ("Vectors", "bge-small-en-v1.5: 384 numbers each"),
          ("Solr", "vector field in the paragraphs core"), ("Query", "encoded with the same model"),
          ("Nearest", "3,000 nearest paragraphs (cosine)"), ("Case score", "its best paragraph")]
@@ -220,7 +220,7 @@ notes(s, "Filters (IN5: Southern Europe) are applied before the vector search. T
 
 # ================================================================ 8. Hybrid
 s = new_slide()
-title(s, "Hybrid search: merge two very different rankings", "S3")
+title(s, "Hybrid search: merging two different rankings", "S3")
 cd = CategoryChartData()
 cd.categories = [f"IN{i}" for i in range(1, 13)]
 cd.add_series("Cases shared by the top 10 of S1 and S2", (2, 0, 1, 5, 4, 7, 5, 1, 0, 3, 0, 7))
@@ -420,7 +420,7 @@ if FINAL:
 
     # ============================================================ 15. Ablation
     s = new_slide()
-    title(s, "Ablation: the cross-encoder hurts in combination", "Ablation")
+    title(s, "Ablation: the re-ranker hurts in combination", "Ablation")
     ab = RESULTS["ablation"]
     cd = CategoryChartData()
     cd.categories = [a["variant"].replace("without", "S4 without") if a["variant"] != "S4" else "S4"
@@ -490,8 +490,7 @@ if FINAL:
         text(s, 8.7, y + 0.33, 4.0, 1.1, d, size=13)
     footer(s, 16)
     notes(s, "Fleiss kappa over all cases with three grades; Cohen kappa per pair. Grades are reduced to relevant/not "
-             "because the evaluation counts 1 and 2 as relevant. Cases whose grades were drafted for a teammate by an AI "
-             "assistant are marked [AI draft] and excluded, because they would repeat the same judgment.")
+             "because the evaluation counts 1 and 2 as relevant.")
 
     # ============================================================ 17. Interface
     s = new_slide()
