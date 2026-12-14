@@ -33,7 +33,7 @@ REL_LEVEL = 1         # lowest grade that counts as relevant
 RECALL = [i / 10 for i in range(11)]
 MEASURES = {"map", "P_10", "ndcg_cut_10", "recip_rank", "recall_10", "iprec_at_recall"}
 SHOW = {"map": "MAP", "P_10": "P@10", "ndcg_cut_10": "nDCG@10", "recip_rank": "MRR", "recall_10": "R@10"}
-COLORS = ["#2a78d6", "#eb6834", "#1baf7a"]   # same order as src/plot_p10.py
+COLORS = ["#2a78d6", "#eb6834", "#1baf7a", "#14213d", "#8f6bd6"]   # same order as src/plot_p10.py
 INK, MUTED, GRID = "#2b2b29", "#6b6b66", "#e4e4e0"
 
 
@@ -103,7 +103,7 @@ def main():
 def plot(curves, path_stem, n_needs):
     fig, ax = plt.subplots(figsize=(5.6, 3.8))
     for i, (setup, values) in enumerate(curves.items()):
-        ax.plot(RECALL, values, color=COLORS[i], linewidth=2, marker="o", markersize=5,
+        ax.plot(RECALL, values, color=COLORS[i % len(COLORS)], linewidth=2, marker="o", markersize=5,
                 markeredgecolor="white", markeredgewidth=1.2, label=setup)
     ax.set_xlabel(f"recall (relative to the pool of the top {DEPTH})", color=MUTED)
     ax.set_ylabel("interpolated precision", color=MUTED)

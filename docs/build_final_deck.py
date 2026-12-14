@@ -1,9 +1,23 @@
 """Build docs/Strasbourg_Engine_Final.pptx (python-pptx, native charts, speaker notes).
 
-DRAFT: the results slide is a placeholder until the 13 runs are judged (python src/qrels.py, python src/evaluate.py).
+The results and the choice of S4 come from app/results.json (src/export_results.py, run by `make final`); while
+that file is provisional or missing, those slides show "pending".
 Needs: pip install python-pptx. Usage: python docs/build_final_deck.py
 """
+import json
+import sys
+
 from deck_kit import *   # noqa: F401,F403  drawing helpers and the palette
+
+sys.path.insert(0, str(ROOT / "src"))
+from pool import read_runs   # noqa: E402
+from sheets import EVALUATED   # noqa: E402
+
+RESULTS_FILE = ROOT / "app" / "results.json"
+RESULTS = json.loads(RESULTS_FILE.read_text(encoding="utf-8")) if RESULTS_FILE.exists() else None
+FINAL = RESULTS is not None and not RESULTS["provisional"]
+POOL = read_runs(10)
+POOL_SIZE = sum(len(v) for v in POOL.values())
 
 OUT = ROOT / "docs" / "Strasbourg_Engine_Final.pptx"
 LIGHT = RGBColor(0xD6, 0xDC, 0xE6)
@@ -82,10 +96,10 @@ s = new_slide()
 title(s, "What changed since the checkpoint", "Overview")
 rows = [("", "Checkpoint", "Final system"),
         ("Search types", "lexical", "lexical, semantic, hybrid"),
-        ("Setups compared", "S0 and S1", "13 runs: 4 base, 4 techniques, 5 candidates for S4"),
+        ("Setups compared", "S0 and S1", "S1 lexical, S2 semantic, S3 hybrid, S3.1–S3.4, S4"),
         ("Information needs", "7 (IN1–IN7)", "12 (IN8–IN12 are new)"),
         ("Judges per case", "1", "3 of 4; final grade = median"),
-        ("Cases to judge", "94 (S0 + S1)", "449"),
+        ("Cases to judge", "94 (S0 + S1)", f"{POOL_SIZE}"),
         ("Agreement", "not measured", "Fleiss and Cohen kappa")]
 table(s, 0.6, 1.85, [2.9, 3.2, 6.0], [tuple((c, {"bold": True, "color": NAVY}) if i and not j else c
                                             for j, c in enumerate(r)) for i, r in enumerate(rows)], row_h=0.6, size=16)
@@ -96,12 +110,11 @@ notes(s, "Collection: 11,000 cases, 262,580 paragraphs, linked to UN M49 and Wik
 
 # ================================================================ 4. Questions
 s = new_slide()
-title(s, "Five experimental questions", "Design")
+title(s, "Four experimental questions", "Design")
 qs = [("Does semantic search find relevant cases that lexical search misses?", "S2 vs S1"),
       ("Does a hybrid improve on both?", "S3 vs S1, S2"),
-      ("Does each technique improve the setup it is applied to?", "4 comparisons"),
-      ("Does it still help when all are combined?", "ablation of S4"),
-      ("Is the combined system better than S1 on needs not used to choose it?", "IN8–IN12")]
+      ("Which techniques improve the hybrid?", "S3.1–S3.4 vs S3"),
+      ("Is S4, keeping only those, better on needs not used to choose it?", "IN8–IN12")]
 for i, (q, how) in enumerate(qs):
     y = 1.75 + i * 0.98
     card(s, 0.6, y, 12.1, 0.84, name=f"Q{i + 1}")
@@ -234,14 +247,14 @@ notes(s, "S1 and S2 find different cases, so the hybrid can combine them. Whethe
 
 # ================================================================ 9. Techniques
 s = new_slide()
-title(s, "Four techniques, each on the setup it fits", "Experiments")
-cards = [("S1-reform", "on S1 · lexical", "Query reformulation", "8 alternative terms from an LLM, half weight",
+title(s, "Four techniques, each added to the hybrid", "Experiments")
+cards = [("S3.1", "S3 · lexical side", "Query reformulation", "8 alternative terms from an LLM, half weight",
           "“polluting” is in 5 of 11,000 cases"),
-         ("S2-multi", "on S2 · semantic", "Multi-paragraph scoring", "mean of a case's 3 best paragraphs",
+         ("S3.2", "S3 · semantic side", "Multi-paragraph scoring", "mean of a case's 3 nearest paragraphs",
           "one passing mention counts less"),
-         ("S2-hyde", "on S2 · semantic", "Hypothetical documents", "query + 3 invented facts paragraphs from an LLM",
+         ("S3.3", "S3 · semantic side", "Hypothetical documents", "query + 3 invented facts paragraphs from an LLM",
           "a legal concept becomes a narrative"),
-         ("S3-rerank", "on S3 · hybrid", "Cross-encoder", "re-orders the top 100, reading query and paragraph together",
+         ("S3.4", "S3 · after fusion", "Cross-encoder", "re-orders the top 100, reading query and paragraph together",
           "finer order than separate vectors")]
 for i, (name, base, head, what, why) in enumerate(cards):
     x = 0.6 + i * 3.1
@@ -256,41 +269,46 @@ text(s, 0.6, 6.15, 12.1, 0.7, "Same parameters for every need, none tuned. The L
      "are stored unchanged.", size=13, color=MUTED)
 footer(s, 9)
 notes(s, "Reformulation was requested twice: the first answer broke a format rule (a four-word term) and was never run. "
-         "S2-multi, S2-hyde and S3-rerank match an independent calculation on all 12 needs. Other ideas considered: "
+         "All four are compared with the same base, S3. The semantic parts match an independent calculation on all 12 needs. Other ideas considered: "
          "pseudo-relevance feedback was dropped because the distinctive words of the top 10 are often names. Add the exact "
          "Gemini version and which member explored which technique.")
 
 # ================================================================ 10. S4
 s = new_slide()
-title(s, "S4 combines the techniques", "Final setup")
-box(s, 0.6, 2.0, 1.5, 2.9, "Query", "", fill=PANEL)
-box(s, 2.8, 2.0, 3.2, 1.2, "S1-reform", "lexical ranking, with alternative terms")
-box(s, 2.8, 3.7, 3.2, 1.2, "S2 + HyDE + multi", "semantic ranking")
-box(s, 6.7, 2.85, 2.1, 1.2, "RRF", "merge by rank", fill=GOLD)
-box(s, 9.5, 2.85, 3.2, 1.2, "Cross-encoder", "re-orders the top 100", fill=NAVY, ink=WHITE)
-arrow(s, 2.25, 2.45, 0.4)
-arrow(s, 2.25, 4.15, 0.4)
-arrow(s, 6.15, 2.95, 0.4)
-arrow(s, 6.15, 3.65, 0.4)
-arrow(s, 8.95, 3.3, 0.4)
-text(s, 0.6, 5.2, 12.1, 0.35, "Ablation: top-10 cases of S4-all that stay when one technique is left out (mean of 12 needs)",
-     size=15, color=NAVY, bold=True)
-for i, (k, v) in enumerate([("no reformulation", "9.4"), ("no multi", "9.0"), ("no HyDE", "7.8"), ("no cross-encoder", "3.9")]):
-    x = 0.6 + i * 3.1
-    text(s, x, 5.6, 1.0, 0.5, v, size=26, color=NAVY if i < 3 else RED, bold=True, font=HEAD)
-    text(s, x + 0.95, 5.72, 2.1, 0.4, k, size=14)
-text(s, 0.6, 6.3, 12.1, 0.5, "The cross-encoder decides most of the final order. That measures change, not quality. "
-     "S4 = the best of the five candidates on IN1–IN7.", size=13, color=MUTED)
+title(s, "S4 keeps only what improves the hybrid", "Final setup")
+box(s, 0.6, 2.2, 1.9, 1.3, "S3", "hybrid base", fill=PANEL)
+for i, name in enumerate(["S3.1", "S3.2", "S3.3", "S3.4"]):
+    box(s, 3.2, 1.7 + i * 0.62, 1.6, 0.52, name, "", fill=PANEL, size=13)
+box(s, 5.6, 2.2, 3.6, 1.3, "Rule, fixed in advance", "keep a technique if its S3.x beats S3 on mean nDCG@10, IN1–IN7",
+    fill=GOLD)
+box(s, 10.0, 2.2, 2.7, 1.3, "S4", "S3 + kept techniques", fill=NAVY, ink=WHITE)
+arrow(s, 2.65, 2.7, 0.4)
+arrow(s, 4.95, 2.7, 0.5)
+arrow(s, 9.35, 2.7, 0.5)
+if FINAL:
+    m, kept = RESULTS["s4"]["mean_ndcg10"], RESULTS["s4"]["techniques"]
+    parts = {"S3.1": "reform", "S3.2": "multi", "S3.3": "hyde", "S3.4": "rerank"}
+    text(s, 0.6, 4.4, 12.1, 0.35, f"Mean nDCG@10 on IN1–IN7 (S3 = {m['S3']:.3f})", size=15, color=NAVY, bold=True)
+    for i, setup in enumerate(parts):
+        x, ok = 0.6 + i * 3.1, parts[setup] in kept
+        text(s, x, 4.85, 1.3, 0.5, f"{m[setup]:.3f}", size=24, color=GREEN if ok else MUTED, bold=True, font=HEAD)
+        text(s, x + 1.35, 4.97, 1.7, 0.4, f"{setup} {'kept' if ok else 'left out'}", size=14)
+    footnote = f"S4 = S3 + {', '.join(kept) or 'nothing'}. Its run is the already judged run of that combination."
+else:
+    text(s, 0.6, 4.6, 12.1, 0.6, "The choice is made by src/select_s4.py once every case has its final grade.",
+         size=16, color=MUTED)
+    footnote = "All 16 combinations of the four techniques were run and judged, so any S4 is already judged."
+text(s, 0.6, 6.3, 12.1, 0.5, footnote, size=13, color=MUTED)
 footer(s, 10)
-notes(s, "Five candidates: S4-all and four versions that leave out one technique. All are in the judging pool, so whichever "
-         "wins is already judged.")
+notes(s, "The rule was written down before any result of S3.1-S3.4 was seen. IN8-IN12 are not used for the choice; "
+         "they confirm S4 on the results slide.")
 
 # ================================================================ 11. Evaluation protocol
 s = new_slide()
 title(s, "One pool, three independent judges per case", "Evaluation protocol")
-steps = [("13 runs", "S0–S3, the four techniques, five S4 candidates; top 10 of each"),
-         ("449 cases", "over 12 needs; nothing shows which run found a case"),
-         ("3 of 4 judges", "0 / 1 / 2, against the narrative, with a reason; 1,347 grades"),
+steps = [(f"{len(EVALUATED)} runs", "S0–S4 and every combination of techniques; top 10 of each"),
+         (f"{POOL_SIZE} cases", "over 12 needs; nothing shows which run found a case"),
+         ("3 of 4 judges", f"0 / 1 / 2, against the narrative, with a reason; {3 * POOL_SIZE:,} grades"),
          ("Collective grade", "the median; kappa is measured before any discussion")]
 for i, (h, d) in enumerate(steps):
     x = 0.6 + i * 3.1
@@ -300,8 +318,7 @@ for i, (h, d) in enumerate(steps):
     text(s, x + 0.3, 3.2, 2.35, 1.2, d, size=14)
     if i < 3:
         arrow(s, x + 2.88, 3.0, 0.2, 0.3)
-counts = [("IN1", 44), ("IN2", 42), ("IN3", 47), ("IN4", 24), ("IN5", 23), ("IN6", 34), ("IN7", 26), ("IN8", 43), ("IN9", 44),
-          ("IN10", 34), ("IN11", 66), ("IN12", 22)]
+counts = [(f"IN{i}", len(POOL[f"IN{i}"])) for i in range(1, 13)]
 text(s, 0.6, 4.75, 12, 0.35, "Cases to judge per need", size=14, color=NAVY, bold=True)
 for i, (n, c) in enumerate(counts):
     x = 0.6 + i * 1.02
@@ -314,20 +331,23 @@ footer(s, 11)
 notes(s, "Each pair of judges shares 224-225 cases. The first judge's 121 checkpoint grades are kept; 102 of them are in "
          "the new pool. Judges may not open each other's sheets or the rankings.")
 
-# ================================================================ 12. Results (placeholder)
+# ================================================================ 12. Results
 s = new_slide()
-title(s, "Results: lexical baseline, others being judged", "Results · draft")
+title(s, "Results" if FINAL else "Results: being judged", "Results")
 P = ("pending", {"color": MUTED, "italic": True})
-rows = [("Setup", "P@10", "MAP@10", "nDCG@10", "Needs", "Judges")]
-rows += [("S0  baseline", "0.83", "0.67", "0.86", "IN1–IN7", "1"), ("S1  lexical", "0.89", "0.77", "0.95", "IN1–IN7", "1")]
-rows += [(n, P, P, P, "IN1–IN12", "3") for n in ("S2  semantic", "S3  hybrid", "S1-reform", "S2-multi", "S2-hyde", "S3-rerank",
-                                                "S4  chosen candidate")]
-table(s, 0.6, 1.75, [3.6, 1.7, 1.7, 1.7, 1.9, 1.5], rows, row_h=0.46, size=14)
-text(s, 0.6, 6.45, 12.1, 0.4, "S0 and S1 rows are the checkpoint results (pool: their own top 10). With the new pool and grades all rows "
-     "will be recomputed together.", size=13, color=MUTED)
+rows = [("Setup", "P@10 · 1–7", "nDCG · 1–7", "P@10 · 8–12", "nDCG · 8–12")]
+for setup in ["S0", "S1", "S2", "S3", "S3.1", "S3.2", "S3.3", "S3.4", "S4"]:
+    name = f"{setup}  " + next((x["name"] for x in RESULTS["setups"] if x["id"] == setup), "") if RESULTS else setup
+    if FINAL:
+        c, f = RESULTS["means"]["choose"][setup], RESULTS["means"]["confirm"][setup]
+        rows.append((name, f"{c['P@10']:.2f}", f"{c['nDCG@10']:.2f}", f"{f['P@10']:.2f}", f"{f['nDCG@10']:.2f}"))
+    else:
+        rows.append((name, P, P, P, P))
+table(s, 0.6, 1.75, [4.5, 1.9, 1.9, 1.9, 1.9], rows, row_h=0.46, size=14)
+text(s, 0.6, 6.45, 12.1, 0.4, "Top 10 of each setup; pool = top 10 of the setups shown; three judges per case, median grade. "
+     "IN1–IN7 chose S4, IN8–IN12 confirm it.", size=13, color=MUTED)
 footer(s, 12)
-notes(s, "DRAFT: fill in when the judging is finished. The checkpoint values must not be compared directly with the new "
-         "ones: pool, judges and needs differ. Also to add: results per need, P-R curves, ablation, agreement.")
+notes(s, "Full tables, per-need results and P-R curves: report and interface. Write the findings here after `make final`.")
 
 # ================================================================ 13. Limitations
 s = new_slide()
@@ -353,14 +373,14 @@ text(s, 0.6, 0.62, 12, 0.8, "Status and next steps", size=34, color=WHITE, font=
 text(s, 0.6, 1.6, 5.6, 0.4, "DONE", size=13, color=GOLD, bold=True)
 bullets(s, 0.6, 2.05, 5.6, 4.4, [
     "Semantic and hybrid search, in Solr",
-    "Four techniques and five S4 candidates, run on 12 needs",
+    "Four techniques on the hybrid; all 16 combinations judged",
     "Judging sheets for three judges per case",
     "Lexical tests that answer the checkpoint feedback",
 ], size=16, color=LIGHT, spacing=14)
 text(s, 7.0, 1.6, 5.6, 0.4, "NEXT", size=13, color=GOLD, bold=True)
 bullets(s, 7.0, 2.05, 5.6, 4.4, [
     "Finish the judging; report the agreement",
-    "Score the 13 runs; choose S4 on IN1–IN7, confirm on IN8–IN12",
+    "Score the setups; choose S4 on IN1–IN7, confirm on IN8–IN12",
     "Per-need analysis, P-R curves, ablation",
     "Report and 2-minute demo video with subtitles",
 ], size=16, color=LIGHT, spacing=14)

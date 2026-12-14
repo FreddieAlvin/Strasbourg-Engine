@@ -8,7 +8,10 @@ New setups are added to SETUPS; every setup is run with the same
 query string, so results stay comparable across setups.
 """
 import argparse
+import itertools
+import json
 import re
+from pathlib import Path
 
 import requests
 
@@ -112,7 +115,6 @@ SETUPS = {
     "S3": {"core": "cases", "hybrid": ["S1", "S2"]},
     # Experiments on S2 and S3 (src/semantic.py).
     "S2-multi": {"core": "paragraphs", "multi": True},
-    "S3-rerank": {"core": "cases", "rerank": "S3"},
     "S2-hyde": {"core": "paragraphs", "dense": True, "hyde": True},
     # S1-reform - S1 plus 8 alternative terms written by an LLM (src/llm_texts.py), as phrases (slop 2), with half the
     # weight of the query. Hypothesis: the users' words ("polluting", "gay") are rare in the facts. 0.5 is not tuned.
@@ -125,6 +127,20 @@ SETUPS = {
     "S4-no-multi": {"core": "cases", "combine": {"reform", "hyde", "rerank"}},
     "S4-no-rerank": {"core": "cases", "combine": {"reform", "hyde", "multi"}},
 }
+
+# Final design: every technique is tested on the hybrid S3, so the four are compared with the same base.
+#   S3.1 = S3 + query reformulation (on its lexical side)     S3.2 = S3 + multi-paragraph scoring (semantic side)
+#   S3.3 = S3 + HyDE (semantic side)                         S3.4 = S3 + cross-encoder re-ranking (after the fusion)
+# S4 = S3 + the techniques whose S3.x beat S3 (src/select_s4.py, rule fixed before any result was seen).
+TECHNIQUES = {"S3.1": "reform", "S3.2": "multi", "S3.3": "hyde", "S3.4": "rerank"}
+for _name, _part in TECHNIQUES.items():
+    SETUPS[_name] = {"core": "cases", "combine": {_part}}
+# Every pair of techniques, so that whichever S4 is chosen has its cases judged (the sets of 3 and 4 exist above).
+for _pair in itertools.combinations(TECHNIQUES.values(), 2):
+    SETUPS["S4-" + "-".join(_pair)] = {"core": "cases", "combine": set(_pair)}
+S4_CHOICE = Path(__file__).resolve().parents[1] / "eval" / "s4.json"
+if S4_CHOICE.exists():
+    SETUPS["S4"] = {"core": "cases", "combine": set(json.loads(S4_CHOICE.read_text(encoding="utf-8"))["techniques"])}
 
 FIELDS = "id,title,year,defendants,alleged_articles,score"
 

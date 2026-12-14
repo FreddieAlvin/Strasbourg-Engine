@@ -10,7 +10,7 @@ S3 (scenario 11): Reciprocal Rank Fusion of the S1 and S2 rankings, score = sum 
 Experiments (each changes one thing of its base setup; no value below is tuned on our needs):
 S2-multi (scenario 8): S2, but a case is scored by the mean of its 3 best paragraphs instead of the best one.
    Hypothesis: a case that is about the topic has several paragraphs on it; a case that only mentions it has one.
-S3-rerank (scenario 13): the top 100 of S3 are re-ordered by a cross-encoder, a model that reads the query and a
+S3.4, cross-encoder (scenario 13): the top 100 of S3 are re-ordered by a cross-encoder, a model that reads the query and a
    paragraph together. It scores each case's 5 paragraphs nearest to the query; the case takes the best score (MaxP).
    Hypothesis: the first stage finds the right cases but cannot order them, because it compares separate vectors.
 S2-hyde (scenario 10): S2, but the search vector is the mean of the query vector and the vectors of 3 invented facts
@@ -36,8 +36,8 @@ MULTI = 3             # S2-multi: paragraphs averaged per case
 CANDIDATES = 300      # S2-multi: cases re-scored, by best paragraph
 CROSS_ENCODER = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 CROSS_REVISION = "233902d25c440f23af6f7d6e94d2946bac0bee0a"
-RERANK = 100          # S3-rerank: cases re-ordered
-PASSAGES = 5          # S3-rerank: paragraphs read per case
+RERANK = 100          # S3.4: cases re-ordered
+PASSAGES = 5          # S3.4: paragraphs read per case
 
 
 @lru_cache(maxsize=1)
@@ -116,7 +116,7 @@ def dense_multi(query, fq=None, hyde=False):
 
 
 def rerank(query, case_ids, hyde=False):
-    """S3-rerank: the first RERANK cases re-ordered by the cross-encoder; (case id, score, best paragraph id)."""
+    """S3.4: the first RERANK cases re-ordered by the cross-encoder; (case id, score, best paragraph id)."""
     nearest = nearest_paragraphs(query, case_ids[:RERANK], PASSAGES, "id,case_id,text,score", hyde)
     pairs = [(case_id, doc) for case_id, docs in nearest.items() for doc in docs]
     scores = load_cross_encoder().predict([(query, doc["text"]) for _, doc in pairs], batch_size=64)

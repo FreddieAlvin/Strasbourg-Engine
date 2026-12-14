@@ -19,6 +19,10 @@ relevant documents known from combining the compared systems):
   - every run is cut at --depth, so every scored case has a judgment; recall is relative to the pool.
 The script stops if a case in the pool has no grade.
 
+--needs IN1-IN7 limits the evaluation to some needs (to choose S4 on IN1-IN7 and confirm it on IN8-IN12).
+--provisional scores cases without a final grade as not relevant instead of stopping; only for looking at partial
+results while judging is still going on (outputs are then labelled provisional).
+
 Usage:  python src/evaluate.py                      # S0 vs S1, top 10
         python src/evaluate.py --setups S1 S2 S3    # lexical, semantic, hybrid (pool of all three)
         python src/evaluate.py --min-grade 2        # strict: only fully relevant cases count
@@ -47,6 +51,18 @@ def read_qrels(path):
         need, _, case_id, grade = line.split()
         qrels[need][case_id] = int(grade)
     return qrels
+
+
+def select_needs(spec):
+    """'IN1-IN7' or 'IN1,IN3' -> list of need ids."""
+    needs = []
+    for part in spec.split(","):
+        if "-" in part:
+            first, last = (int(p.strip()[2:]) for p in part.split("-"))
+            needs += [f"IN{i}" for i in range(first, last + 1)]
+        else:
+            needs.append(part.strip())
+    return needs
 
 
 def read_run(path):
@@ -136,6 +152,8 @@ def main():
                         help="setups compared; their top --depth cases form the pool (default: S0 S1)")
     parser.add_argument("--depth", type=int, default=10,
                         help="pool depth and evaluation depth: the rank down to which cases were judged (default 10)")
+    parser.add_argument("--needs", help="e.g. IN1-IN7 or IN8,IN9 (default: all needs with judgments)")
+    parser.add_argument("--provisional", action="store_true", help="unjudged cases count as not relevant")
     parser.add_argument("--min-grade", type=int, default=1, choices=[1, 2],
                         help="lowest grade that counts as relevant for binary metrics (default 1)")
     args = parser.parse_args()
@@ -143,13 +161,18 @@ def main():
     if not QRELS.exists() or not QRELS.read_text().strip():
         raise SystemExit("eval/qrels.txt is missing or empty - judge the sheets, then run `python src/qrels.py`")
     qrels = read_qrels(QRELS)
+    if args.needs:
+        qrels = {n: qrels.get(n, {}) for n in select_needs(args.needs)}
     runs = {s: {need: ranking[:args.depth] for need, ranking in read_run(RUNS / f"{s}.trec").items()}
             for s in args.setups}
 
     # The pool: judged cases in the top --depth of the compared setups.
     pool = {need: set().union(*(runs[s].get(need, []) for s in args.setups)) for need in qrels}
     unjudged = {need: sorted(pool[need] - qrels[need].keys()) for need in qrels if pool[need] - qrels[need].keys()}
-    if unjudged:
+    if unjudged and args.provisional:
+        print(f"PROVISIONAL: {sum(map(len, unjudged.values()))} cases in the pool have no final grade and count as "
+              f"not relevant")
+    elif unjudged:
         raise SystemExit(f"cases in the top {args.depth} of {', '.join(args.setups)} without a grade: {unjudged}")
     pooled = {need: {c: g for c, g in judged.items() if c in pool[need]} for need, judged in qrels.items()}
 

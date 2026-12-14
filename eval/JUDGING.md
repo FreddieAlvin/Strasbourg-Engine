@@ -6,8 +6,9 @@ query words: a case can contain every query word and still be not relevant.
 ## What to judge
 
 Every judge has their own sheets, `eval/judgments/<need>_<initials>.csv` (e.g. `IN1_PP.csv`), one per need, all with
-the same cases. The cases are the top 10 of 13 runs: the base setups (S0, S1 lexical, S2 semantic, S3 hybrid), the
-four experiments and the candidates for the final setup S4 (`EVALUATED` in `src/sheets.py`). Nothing in a sheet shows
+the same cases. The cases are the top 10 of 22 runs: the base setups (S0, S1 lexical, S2 semantic, S3 hybrid), the
+techniques added to the hybrid (S3.1-S3.4), every combination of them (candidates for S4) and three runs of an earlier
+design (`EVALUATED` in `src/sheets.py`). Nothing in a sheet shows
 which run found a case.
 
 **Each case is judged by three of the four judges.** Grade every row of your sheet whose note is not "skip"; rows

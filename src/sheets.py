@@ -17,8 +17,11 @@ GRADES = {"0", "1", "2"}
 DEPTH = 10                                  # only the top 10 of each run is evaluated
 PER_CASE = 3                                # judges per case; an odd number always gives a median grade
 EVALUATED = ["S0", "S1", "S2", "S3",        # setups whose top 10 is judged: base setups,
-             "S1-reform", "S2-multi", "S2-hyde", "S3-rerank",                     # experiments,
-             "S4-all", "S4-no-reform", "S4-no-hyde", "S4-no-multi", "S4-no-rerank"]   # candidates for the final setup
+             "S1-reform", "S2-multi", "S2-hyde",                      # techniques on their own base (first design),
+             "S3.1", "S3.2", "S3.3", "S3.4",                          # techniques on the hybrid (final design),
+             "S4-all", "S4-no-reform", "S4-no-hyde", "S4-no-multi", "S4-no-rerank",   # every combination of
+             "S4-reform-multi", "S4-reform-hyde", "S4-reform-rerank",                 # techniques, so that the
+             "S4-multi-hyde", "S4-multi-rerank", "S4-hyde-rerank"]                    # chosen S4 is judged
 SKIP = "skip"                               # note on rows this judge does not grade: outside those top 10s, or
                                             # assigned to the other judges
 

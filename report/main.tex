@@ -4,7 +4,7 @@
 %   figures/*.pdf  <- notebooks/01_data_exploration.ipynb, src/diagrams.py, src/evaluate.py
 %   tables/*.tex   <- notebooks/01_data_exploration.ipynb, src/evaluate.py
 % "TODO" marks text that depends on work not done yet: authors, licence, and every result of Section 4, which needs
-% the relevance judgments of the 13 runs.
+% the relevance judgments.
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{booktabs}
 
@@ -178,20 +178,20 @@ MAP@10 and the precision-recall curves are therefore relative to this pool. Bina
 relevant; nDCG@10~\cite{ndcg} uses the grades as gains. Every measure was computed twice, by our scripts and by
 trec\_eval, with identical results.
 
-\input{tables/eval_summary}
-\input{tables/eval_p10}
+\input{tables/checkpoint_summary}
+\input{tables/checkpoint_p10}
 
 \begin{figure}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/pr_curves.pdf}
+  \includegraphics[width=\columnwidth]{figures/pr_checkpoint.pdf}
   \caption{11-point interpolated precision-recall curves, mean over the seven needs (top-10 lists; recall relative
   to the pool of S0 and S1).}
   \label{fig:pr}
 \end{figure}
 
 \subsection{Discussion}
-S1 is better than S0 on every mean measure (Table~\ref{tab:eval_summary}), its curve is at or above S0's at every
-recall level (Figure~\ref{fig:pr}), and it is never worse on a need (Table~\ref{tab:eval_p10}). Without stopword
+S1 is better than S0 on every mean measure (Table~\ref{tab:checkpoint_summary}), its curve is at or above S0's at every
+recall level (Figure~\ref{fig:pr}), and it is never worse on a need (Table~\ref{tab:checkpoint_p10}). Without stopword
 removal, S0 matches almost every case on function words (IN4: 10,993 matches against 1,826 for S1), so common words
 weigh in the ranking; S1 also matches word variants (\emph{cell}/\emph{cells}). The gains concentrate on needs with
 ambiguous vocabulary: for IN2, S0 ranks two cases where the applicant is not a journalist; for IN3, S1 brings in four
@@ -237,9 +237,9 @@ like S1c.
 \subsection{Experimental questions}
 The errors of Section~\ref{sec:ir} come from a difference in vocabulary between queries and facts and from topics
 mentioned only as background. The final system is designed to answer five questions: (Q1) does semantic retrieval find
-relevant cases that lexical retrieval misses? (Q2) does a hybrid of the two improve on each? (Q3) does each of four
-techniques improve the setup it is applied to? (Q4) does it still contribute when all are combined? (Q5) is the
-combined system better than the lexical setup S1 on needs that were not used to choose its components?
+relevant cases that lexical retrieval misses? (Q2) does a hybrid of the two improve on each? (Q3) which of four
+techniques improve the hybrid? (Q4) does a system that keeps only those (S4) improve on the hybrid and on the lexical
+setup S1 on needs that were not used to choose it?
 
 \subsection{Base setups}
 \textbf{S1} is the lexical setup of Section~\ref{sec:ir}. \textbf{S2} (semantic) encodes every fact paragraph and the
@@ -252,48 +252,60 @@ BM25 scores and similarities are on different scales. S1 and S2 return different
 their top-10 cases.
 
 \subsection{Techniques}
-Each technique changes one base setup, with the same parameters for every need and none tuned on the needs.
-\textbf{S1-reform} (query reformulation) adds eight alternative terms per query, written by a large language model, as
-phrases with half the weight of the query; some query words are rare in the facts (\emph{polluting} occurs in five
-cases, \emph{gay} in eleven). \textbf{S2-multi} scores a case by the mean of its three best paragraphs, so that one
-passing mention counts less. \textbf{S2-hyde} searches with the mean of the query vector and the vectors of three
-hypothetical fact paragraphs written by a language model~\cite{hyde}. \textbf{S3-rerank} re-orders the top 100 of S3
-with a cross-encoder (ms-marco-MiniLM-L-6-v2) that reads the query together with a paragraph~\cite{crossenc}; a case
-takes the best score of its five nearest paragraphs~\cite{maxp}. The language model received a fixed prompt with the
-query texts only, without narratives, rankings or judgments, and its answers were stored unchanged;
+Each technique is added alone to the hybrid S3, so that the four are compared with the same base, with the same
+parameters for every need and none tuned on the needs. \textbf{S3.1} (query reformulation) adds to the lexical side
+eight alternative terms per query, written by a large language model, as phrases with half the weight of the query;
+some query words are rare in the facts (\emph{polluting} occurs in five cases, \emph{gay} in eleven). \textbf{S3.2}
+(multi-paragraph scoring) scores a case on the semantic side by the mean of its three nearest paragraphs, so that one
+passing mention counts less. \textbf{S3.3} (HyDE) searches the semantic side with the mean of the query vector and the
+vectors of three hypothetical fact paragraphs written by a language model~\cite{hyde}. \textbf{S3.4} re-orders the top
+100 of S3 with a cross-encoder (ms-marco-MiniLM-L-6-v2) that reads the query together with a paragraph~\cite{crossenc};
+a case takes the best score of its five nearest paragraphs~\cite{maxp}. The language model received a fixed prompt with
+the query texts only, without narratives, rankings or judgments, and its answers were stored unchanged;
 % TODO: model name and version (eval/llm/SOURCE.md).
 one answer was rejected by a format check and requested again, before any retrieval with it.
-The final candidate \textbf{S4-all} fuses S1-reform with S2 using HyDE and multi-paragraph scoring and re-ranks the
-result with the cross-encoder. Four further candidates leave out one technique each (ablation).
+
+\textbf{S4} is S3 with the techniques whose S3.x has a higher mean nDCG@10 than S3 on IN1--IN7. This rule was fixed
+before any result of S3.1--S3.4 was seen; nDCG@10 is used because it counts both the grade and the rank. All 16
+combinations of the techniques were run and judged, so S4 is judged whichever techniques are kept.
 
 \subsection{Evaluation protocol}
-The pool holds the top 10 of 13 runs (S0--S3, the four techniques and the five S4 candidates) over the twelve needs:
-449 cases. Four assessors take part and each case is judged by three of them, on the scale of Section~\ref{sec:ir};
-sheets show neither run nor rank, and the collective grade is the median. Agreement is measured with Fleiss'
-kappa~\cite{fleiss} over cases with three grades and Cohen's kappa~\cite{cohen} per pair of assessors, before any
-discussion. The candidate for S4 is chosen on IN1--IN7 and confirmed on IN8--IN12.
+The pool holds the top 10 of 22 runs over the twelve needs (S0--S4, the 16 combinations of techniques and three runs of
+an earlier design that applied each technique to its own base): 472 cases. Four assessors take part and each case is
+judged by three of them, on the scale of Section~\ref{sec:ir}; sheets show neither run nor rank, and the collective
+grade is the median. Agreement is measured with Fleiss' kappa~\cite{fleiss} over cases with three grades and Cohen's
+kappa~\cite{cohen} per pair of assessors, before any discussion. Every measure is computed by our scripts and by
+trec\_eval, with identical results.
 
 \subsection{Results}
-% TODO: needs the relevance judgments. Tables: P@10, MAP@10, nDCG@10 per run; per need; agreement; precision-recall
-% curves of S1, S2, S3 and S4; individual relevance assessments of each run (R/N sequences).
-\emph{The relevance judgments of the 13 runs are in progress; no result is reported yet for S2, S3, the four
-techniques and S4.} Table~\ref{tab:overlap} shows how much each change alters the top 10, which says nothing about its
-quality. In S4, the re-ranking determines most of the final order: without the cross-encoder only 3.9 of the top-10
-cases of S4-all remain, against 7.8 to 9.4 when another technique is left out.
+% TODO: findings, written once `make final` has run: Q1-Q4, per-need analysis, agreement values, examples.
+\IfFileExists{tables/s4_choice.tex}{\input{tables/s4_choice}}{}
+\IfFileExists{tables/final_results.tex}{\input{tables/final_results}}{\emph{The relevance judgments are being completed;
+the tables of results are generated by \texttt{make final}.}}
+\IfFileExists{tables/final_per_need.tex}{\input{tables/final_per_need}}{}
+\IfFileExists{tables/final_ablation.tex}{\input{tables/final_ablation}}{}
+\IfFileExists{tables/final_rn.tex}{\input{tables/final_rn}}{}
+\IfFileExists{figures/pr_final.pdf}{\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/pr_final.pdf}
+  \caption{11-point interpolated precision-recall curves of S1--S4 (top-10 lists; recall relative to the pool).}
+  \label{fig:pr_final}
+\end{figure}}{}
+Table~\ref{tab:overlap} shows how much each technique alters the top 10 of S3, which says nothing about its quality.
 
 \begin{table}[htbp]
-  \caption{Number of top-10 cases shared by two setups (mean over the twelve needs).}
+  \caption{Number of top-10 cases shared with S3 (mean over the twelve needs).}
   \label{tab:overlap}
   \small
-  \begin{tabular}{lr@{\qquad}lr}
+  \begin{tabular}{lr}
     \toprule
-    Setups & Shared & Setups & Shared \\
+    Setups & Shared \\
     \midrule
-    S1, S2 & 2.9 & S4-all, S4-no-reform & 9.4 \\
-    S1, S1-reform & 5.1 & S4-all, S4-no-multi & 9.0 \\
-    S2, S2-multi & 6.2 & S4-all, S4-no-hyde & 7.8 \\
-    S2, S2-hyde & 4.1 & S4-all, S4-no-rerank & 3.9 \\
-    S3, S3-rerank & 4.9 & S1, S4-all & 3.6 \\
+    S1, S2 & 2.9 \\
+    S3, S3.1 (reformulation) & 7.3 \\
+    S3, S3.2 (multi-paragraph) & 8.2 \\
+    S3, S3.3 (HyDE) & 6.2 \\
+    S3, S3.4 (cross-encoder) & 4.9 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -308,9 +320,9 @@ the pool before the new runs existed and can recognise the cases added later. Re
 A search system over 11,000 ECtHR judgments was built from a prepared dataset linked to two external sources and
 indexed in Solr. Replacing a lowercase-only analyser with an English chain (stopwords, stemming, accent folding)
 improves every measure on seven information needs without hurting any need, while none of the
-query-side changes judged in full improves on it. Semantic and hybrid retrieval, four techniques and their combination are implemented and
-run on twelve needs.
-% TODO: findings of the final system (Q1--Q5).
+query-side changes judged in full improves on it. Semantic and hybrid retrieval and four techniques added to the hybrid are implemented,
+and the final system keeps the techniques that improve it.
+% TODO: findings of the final system (Q1--Q4).
 
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}

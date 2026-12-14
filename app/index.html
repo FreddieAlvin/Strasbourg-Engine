@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Strasbourg Engine</title>
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1d2433; --muted: #5f6878; --line: #e2e6ec; --soft: #eef1f5;
+  --navy: #14213d; --gold: #b07d00; --gold-bg: #fff4d6;
+  --rel2: #1e7a46; --rel2-bg: #e3f3ea; --rel1: #9a6400; --rel1-bg: #fdf0d5; --rel0: #6b7280; --rel0-bg: #eceef2;
+  --pend: #8a5cc2; --pend-bg: #f1e9fb; --bad: #b42318;
+  --s0: #9aa5b8; --s1: #2a78d6; --s2: #1baf7a; --s3: #e07b39; --sx: #8f6bd6; --s4: #14213d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1420; --panel: #171e2c; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2a3344; --soft: #1e2636;
+    --navy: #c9d4ee; --gold: #f0c050; --gold-bg: #3a3018;
+    --rel2: #5fd394; --rel2-bg: #173527; --rel1: #f0c050; --rel1-bg: #3a3018; --rel0: #a3abb9; --rel0-bg: #262e3d;
+    --pend: #c4a2f2; --pend-bg: #2c2340; --s4: #e6e9ef; --s0: #7d889b;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1420; --panel: #171e2c; --ink: #e6e9ef; --muted: #9aa3b2; --line: #2a3344; --soft: #1e2636;
+  --navy: #c9d4ee; --gold: #f0c050; --gold-bg: #3a3018;
+  --rel2: #5fd394; --rel2-bg: #173527; --rel1: #f0c050; --rel1-bg: #3a3018; --rel0: #a3abb9; --rel0-bg: #262e3d;
+  --pend: #c4a2f2; --pend-bg: #2c2340; --s4: #e6e9ef; --s0: #7d889b;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+a { color: inherit; }
+header { background: var(--panel); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+.bar { max-width: 1320px; margin: 0 auto; padding: 12px 20px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+.brand { font: 700 20px Georgia, serif; color: var(--navy); white-space: nowrap; }
+.brand small { font: 500 12px/1 -apple-system, sans-serif; color: var(--muted); margin-left: 8px; }
+nav { display: flex; gap: 4px; flex-wrap: wrap; }
+nav button { border: 0; background: transparent; color: var(--muted); font: 600 14px inherit; padding: 8px 14px; border-radius: 8px; cursor: pointer; }
+nav button[aria-selected="true"] { background: var(--soft); color: var(--ink); }
+.theme { margin-left: auto; border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+main { max-width: 1320px; margin: 0 auto; padding: 20px; }
+.banner { padding: 10px 14px; border-radius: 10px; margin-bottom: 16px; font-size: 14px; }
+.banner.prov { background: var(--pend-bg); color: var(--pend); }
+.banner.final { background: var(--rel2-bg); color: var(--rel2); }
+h1 { font: 700 26px Georgia, serif; color: var(--navy); margin: 4px 0 6px; }
+h2 { font: 700 18px Georgia, serif; color: var(--navy); margin: 0 0 10px; }
+h3 { font-size: 14px; margin: 0 0 6px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+p { margin: 0 0 10px; }
+.muted { color: var(--muted); }
+.grid { display: grid; gap: 16px; }
+.g2 { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); }
+.g4 { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; min-width: 0; }
+.stat b { display: block; font: 700 26px Georgia, serif; color: var(--navy); }
+.stat span { color: var(--muted); font-size: 13px; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.best { font-weight: 700; color: var(--rel2); }
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: 6px 12px; cursor: pointer; font: inherit; font-size: 13px; }
+.seg button[aria-pressed="true"] { background: var(--soft); color: var(--ink); font-weight: 600; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+.flow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.flow .box { border: 1px solid var(--line); background: var(--soft); border-radius: 8px; padding: 6px 10px; }
+.flow .box b { display: block; }
+.arrow { color: var(--muted); }
+.kept { color: var(--rel2); font-weight: 700; }
+.left { color: var(--muted); }
+/* needs */
+.needs-layout { display: grid; grid-template-columns: 280px 1fr; gap: 16px; align-items: start; }
+.need-list { position: sticky; top: 76px; max-height: calc(100vh - 96px); overflow: auto; padding: 8px; }
+.need-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; color: var(--ink); padding: 8px 10px; border-radius: 8px; cursor: pointer; font: inherit; }
+.need-list button[aria-current="true"] { background: var(--soft); }
+.need-list .id { font-weight: 700; color: var(--navy); margin-right: 6px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; margin-left: 6px; vertical-align: 1px; }
+.tag.choose { background: var(--soft); color: var(--muted); }
+.tag.confirm { background: var(--gold-bg); color: var(--gold); }
+.narr { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 10px; font-size: 14px; }
+.narr div { background: var(--soft); border-radius: 8px; padding: 10px 12px; }
+.query { font-family: ui-monospace, Menlo, Consolas, monospace; background: var(--soft); padding: 2px 8px; border-radius: 6px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 99px; padding: 4px 11px; font: inherit; font-size: 13px; cursor: pointer; }
+.chip[aria-pressed="true"] { border-color: var(--ink); background: var(--soft); font-weight: 600; }
+.cols { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); }
+.col-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; border-bottom: 2px solid var(--line); padding-bottom: 6px; margin-bottom: 6px; }
+.col-head b { font-size: 15px; }
+.col-head span { font-size: 12px; color: var(--muted); text-align: right; }
+.hit { display: grid; grid-template-columns: 26px 1fr auto; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--line); border-radius: 6px; cursor: pointer; }
+.hit:hover, .hit.hl { background: var(--soft); }
+.hit .rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.hit .t { font-weight: 600; font-size: 14px; line-height: 1.3; }
+.hit .meta { color: var(--muted); font-size: 12px; }
+.badge { font-size: 12px; font-weight: 700; border-radius: 6px; padding: 2px 7px; white-space: nowrap; height: fit-content; }
+.b2 { background: var(--rel2-bg); color: var(--rel2); }
+.b1 { background: var(--rel1-bg); color: var(--rel1); }
+.b0 { background: var(--rel0-bg); color: var(--rel0); }
+.bp { background: var(--pend-bg); color: var(--pend); }
+.detail { grid-column: 2 / 4; font-size: 13px; display: none; }
+.hit.open .detail { display: block; }
+.detail .snip { background: var(--soft); border-radius: 6px; padding: 8px; margin: 6px 0; color: var(--ink); max-height: 140px; overflow: auto; }
+.detail .snip mark { background: var(--gold-bg); color: inherit; padding: 0 1px; }
+.judge { display: flex; gap: 8px; margin: 3px 0; }
+.judge b { width: 28px; flex: none; }
+.legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); }
+/* search */
+.search-form { display: grid; grid-template-columns: 1fr 220px 200px auto; gap: 10px; }
+input, select { font: inherit; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); color: var(--ink); min-width: 0; }
+.go { border: 0; background: var(--navy); color: var(--panel); border-radius: 8px; padding: 9px 18px; font: inherit; font-weight: 700; cursor: pointer; }
+.err { color: var(--bad); }
+svg text { fill: var(--muted); font-size: 11px; }
+@media (max-width: 820px) {
+  .brand small { display: none; }
+  .bar { gap: 10px; padding: 10px 16px; }
+  main { padding: 16px; }
+  .needs-layout { grid-template-columns: 1fr; }
+  .need-list { position: static; max-height: none; display: flex; flex-wrap: wrap; gap: 4px; }
+  .need-list button { width: auto; }
+  .need-list button .ttl { display: none; }
+  .search-form { grid-template-columns: 1fr; }
+  .narr { grid-template-columns: 1fr; }
+  .g2 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">Strasbourg Engine<small>search over ECtHR judgments</small></div>
+    <nav role="tablist">
+      <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+      <button role="tab" data-tab="needs" aria-selected="false">Information needs</button>
+      <button role="tab" data-tab="search" aria-selected="false">Search</button>
+    </nav>
+    <button class="theme" id="theme" title="Switch light / dark">◐</button>
+  </div>
+</header>
+<main>
+  <div id="banner"></div>
+  <section id="overview"></section>
+  <section id="needs" hidden></section>
+  <section id="search" hidden></section>
+</main>
+<script>
+const COLORS = {S0: "var(--s0)", S1: "var(--s1)", S2: "var(--s2)", S3: "var(--s3)", S4: "var(--s4)"};
+const colorOf = id => COLORS[id] || "var(--sx)";
+const GRADE = {2: ["Relevant", "b2"], 1: ["Partial", "b1"], 0: ["Not relevant", "b0"]};
+const MEASURES = [["P@10", "P@10"], ["AP", "MAP@10"], ["nDCG@10", "nDCG@10"], ["RR", "MRR"]];
+let D, state = {tab: "overview", group: "choose", need: "IN1", cols: ["S1", "S2", "S3", "S4"]};
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+const fmt = x => x == null ? "–" : x.toFixed(3);
+const mark = s => esc(s).replace(/\[([^\]]+)\]/g, "<mark>$1</mark>");
+const setupName = id => (D.setups.find(s => s.id === id) || {}).name || id;
+const groupOf = need => +need.slice(2) <= 7 ? "choose" : "confirm";
+
+function badge(g, status) {
+  if (g == null) return `<span class="badge bp" title="${esc(status || "not graded yet")}">Pending</span>`;
+  const [label, cls] = GRADE[g];
+  return `<span class="badge ${cls}">${label}</span>`;
+}
+
+// ---------------------------------------------------------------- overview
+function overview() {
+  const g = state.group, means = D.means[g], ids = D.setups.map(s => s.id);
+  const best = Object.fromEntries(MEASURES.map(([k]) => [k, Math.max(...ids.map(s => means[s][k]))]));
+  const p = D.progress, judges = Object.keys(p.graded);
+  const s4 = D.s4, tech = {"S3.1": "reform", "S3.2": "multi", "S3.3": "hyde", "S3.4": "rerank"};
+  $("#overview").innerHTML = `
+  <h1>Finding earlier cases with the same facts</h1>
+  <p class="muted">11,000 judgments of the European Court of Human Rights, searched by their facts. Lexical search matches words,
+  semantic search matches meaning, hybrid search merges both; four techniques are tested on the hybrid, and the final setup keeps
+  only those that improve it.</p>
+  <div class="grid g4" style="margin:16px 0">
+    <div class="card stat"><b>11,000</b><span>judgments, 262,580 fact paragraphs</span></div>
+    <div class="card stat"><b>${D.needs.length}</b><span>information needs: IN1–IN7 choose S4, IN8–IN12 confirm it</span></div>
+    <div class="card stat"><b>${p.pool_cases}</b><span>cases in the judging pool, 3 judges each, final grade = median</span></div>
+    <div class="card stat"><b>${D.agreement.fleiss == null ? "–" : D.agreement.fleiss.toFixed(2)}</b><span>Fleiss' kappa (relevant / not), ${D.agreement.cases_with_3} cases with 3 grades</span></div>
+  </div>
+  <div class="card" style="margin-bottom:16px">
+    <h2>Pipeline</h2>
+    <div class="flow">
+      <div class="box"><b>Query</b>as typed</div><span class="arrow">→</span>
+      <div class="box"><b>S1 lexical</b>BM25, English analysis</div><span class="arrow">+</span>
+      <div class="box"><b>S2 semantic</b>nearest paragraph (bge-small)</div><span class="arrow">→</span>
+      <div class="box"><b>S3 hybrid</b>Reciprocal Rank Fusion</div><span class="arrow">→</span>
+      <div class="box"><b>S3.1–S3.4</b>one technique each</div><span class="arrow">→</span>
+      <div class="box"><b>S4 final</b>S3 + ${esc(s4.techniques.join(", ") || "nothing")}</div>
+    </div>
+  </div>
+  <div class="grid g2">
+    <div class="card">
+      <div class="row" style="justify-content:space-between"><h2 style="margin:0">Results</h2>${groupSwitch()}</div>
+      <table><thead><tr><th>Setup</th>${MEASURES.map(([, l]) => `<th class="num">${l}</th>`).join("")}</tr></thead><tbody>
+      ${D.setups.map(s => `<tr><td><span class="dot" style="background:${colorOf(s.id)}"></span><b>${s.id}</b> <span class="muted">${esc(s.name)}</span></td>
+        ${MEASURES.map(([k]) => `<td class="num ${means[s.id][k] === best[k] ? "best" : ""}">${fmt(means[s.id][k])}</td>`).join("")}</tr>`).join("")}
+      </tbody></table>
+      <p class="muted" style="margin-top:8px;font-size:13px">Mean over ${D.groups[g]}. Top 10 of each setup; MAP and recall are relative to the judged pool. Best value in green.</p>
+    </div>
+    <div class="card">
+      <h2>Precision–recall</h2>
+      ${prChart(g, ["S1", "S2", "S3", "S4"])}
+      <p class="muted" style="font-size:13px">11-point interpolated precision, mean over ${D.groups[g]}.</p>
+    </div>
+    <div class="card">
+      <h2>Choosing S4 ${s4.provisional ? '<span class="tag confirm">provisional</span>' : ""}</h2>
+      <p class="muted" style="font-size:13px">Rule fixed before the results: a technique is kept if its setup beats S3 on mean nDCG@10 over IN1–IN7.</p>
+      ${barChart(["S3", "S3.1", "S3.2", "S3.3", "S3.4"].map(id => ({id, v: s4.mean_ndcg10[id],
+          label: id === "S3" ? "base" : (s4.techniques.includes(tech[id]) ? "kept" : "left out")})))}
+      ${D.ablation.length ? `<h3 style="margin-top:14px">Ablation of S4 (nDCG@10)</h3><table><thead><tr><th></th><th class="num">IN1–7</th><th class="num">IN8–12</th></tr></thead><tbody>
+        ${D.ablation.map(a => `<tr><td>${esc(a.variant)}</td><td class="num">${fmt(a.choose["nDCG@10"])}</td><td class="num">${fmt(a.confirm["nDCG@10"])}</td></tr>`).join("")}</tbody></table>` : ""}
+    </div>
+    <div class="card">
+      <h2>Setups</h2>
+      <table><tbody>${D.setups.map(s => `<tr><td style="white-space:nowrap"><span class="dot" style="background:${colorOf(s.id)}"></span><b>${s.id}</b></td>
+        <td><b>${esc(s.name)}</b><br><span class="muted" style="font-size:13px">${esc(s.description)}</span></td></tr>`).join("")}</tbody></table>
+    </div>
+    <div class="card">
+      <h2>Judging</h2>
+      <table><thead><tr><th>Judge</th><th class="num">Graded</th><th class="num">Left</th></tr></thead><tbody>
+      ${judges.map(j => `<tr><td><b>${j}</b></td><td class="num">${p.graded[j]}</td><td class="num ${p.to_grade[j] ? "err" : ""}">${p.to_grade[j]}</td></tr>`).join("")}
+      </tbody></table>
+      <p class="muted" style="font-size:13px;margin-top:8px">Pairwise Cohen's kappa: ${Object.entries(D.agreement.pairs).map(([k, v]) => `${k} ${v.kappa == null ? "–" : v.kappa.toFixed(2)}`).join(" · ")}</p>
+    </div>
+  </div>`;
+  bindGroup();
+}
+
+function groupSwitch() {
+  return `<div class="seg" role="group">${[["choose", "IN1–7"], ["confirm", "IN8–12"], ["all", "All"]].map(([k, l]) =>
+    `<button data-group="${k}" aria-pressed="${state.group === k}">${l}</button>`).join("")}</div>`;
+}
+function bindGroup() {
+  document.querySelectorAll("[data-group]").forEach(b => b.onclick = () => { state.group = b.dataset.group; overview(); });
+}
+
+function prChart(g, ids) {
+  const W = 460, H = 240, L = 36, B = 28, T = 10, R = 10, x = r => L + r * (W - L - R), y = p => T + (1 - p) * (H - T - B);
+  let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="precision-recall curves">`;
+  for (let i = 0; i <= 5; i++) s += `<line x1="${L}" x2="${W - R}" y1="${y(i / 5)}" y2="${y(i / 5)}" stroke="var(--line)"/><text x="${L - 6}" y="${y(i / 5) + 4}" text-anchor="end">${(i / 5).toFixed(1)}</text>`;
+  for (let i = 0; i <= 10; i += 2) s += `<text x="${x(i / 10)}" y="${H - 8}" text-anchor="middle">${(i / 10).toFixed(1)}</text>`;
+  ids.forEach(id => {
+    const pts = D.pr[g][id].map((p, i) => `${x(D.recall[i])},${y(p)}`).join(" ");
+    s += `<polyline points="${pts}" fill="none" stroke="${colorOf(id)}" stroke-width="2.5"/>`;
+    D.pr[g][id].forEach((p, i) => s += `<circle cx="${x(D.recall[i])}" cy="${y(p)}" r="3" fill="${colorOf(id)}"><title>${id} recall ${D.recall[i]}: ${p.toFixed(3)}</title></circle>`);
+  });
+  s += `</svg><div class="legend">${ids.map(id => `<span><span class="dot" style="background:${colorOf(id)}"></span>${id} ${esc(setupName(id))}</span>`).join("")}</div>`;
+  return s;
+}
+
+function barChart(items) {
+  const lo = Math.min(...items.map(i => i.v)) - 0.05, hi = Math.max(...items.map(i => i.v)) + 0.02;
+  return items.map(i => `<div style="display:grid;grid-template-columns:48px 1fr 60px 64px;gap:8px;align-items:center;margin:6px 0;font-size:13px">
+    <b>${i.id}</b><div style="background:var(--soft);border-radius:4px;height:16px"><div style="height:16px;border-radius:4px;width:${((i.v - lo) / (hi - lo) * 100).toFixed(1)}%;background:${i.label === "kept" ? "var(--rel2)" : i.label === "base" ? "var(--s3)" : "var(--s0)"}"></div></div>
+    <span style="text-align:right;font-variant-numeric:tabular-nums">${i.v.toFixed(3)}</span><span class="${i.label === "kept" ? "kept" : "left"}">${i.label}</span></div>`).join("");
+}
+
+// ---------------------------------------------------------------- needs
+function needs() {
+  const n = D.needs.find(x => x.id === state.need), grp = groupOf(n.id);
+  const [rel, notRel] = n.narrative.split(/Not relevant:/);
+  $("#needs").innerHTML = `<div class="needs-layout">
+    <div class="card need-list">${D.needs.map(x => `<button data-need="${x.id}" aria-current="${x.id === n.id}"><span class="id">${x.id}</span><span class="ttl">${esc(x.title)}</span></button>`).join("")}</div>
+    <div>
+      <div class="card" style="margin-bottom:12px">
+        <h1 style="font-size:22px">${n.id} · ${esc(n.title)} <span class="tag ${grp}">${grp === "choose" ? "chooses S4" : "confirms S4"}</span></h1>
+        <p>Query <span class="query">${esc(n.query)}</span>${n.filter ? ` <span class="muted">· filter: ${esc(n.filter)}</span>` : ""}</p>
+        <p class="muted">${esc(n.description)}</p>
+        <div class="narr"><div><b style="color:var(--rel2)">Relevant</b> ${esc(rel.replace(/^Relevant:\s*/, ""))}</div><div><b style="color:var(--rel0)">Not relevant</b> ${esc(notRel || "")}</div></div>
+      </div>
+      <div class="row"><span class="muted" style="font-size:13px">Compare setups:</span><div class="chips">${D.setups.map(s =>
+        `<button class="chip" data-col="${s.id}" aria-pressed="${state.cols.includes(s.id)}"><span class="dot" style="background:${colorOf(s.id)}"></span>${s.id}</button>`).join("")}</div>
+        <div class="legend" style="margin-left:auto">${[2, 1, 0].map(g => badge(g)).join(" ")} ${badge(null)}</div></div>
+      <div class="cols">${state.cols.map(id => column(n.id, id)).join("")}</div>
+    </div></div>`;
+  document.querySelectorAll("[data-need]").forEach(b => b.onclick = () => { state.need = b.dataset.need; needs(); });
+  document.querySelectorAll("[data-col]").forEach(b => b.onclick = () => {
+    const id = b.dataset.col;
+    state.cols = state.cols.includes(id) ? state.cols.filter(c => c !== id) : [...state.cols, id].sort((a, b) => D.setups.findIndex(s => s.id === a) - D.setups.findIndex(s => s.id === b));
+    if (!state.cols.length) state.cols = [id];
+    needs();
+  });
+  bindHits("#needs");
+}
+
+function column(need, id) {
+  const m = D.metrics[id][need], hits = D.results[need][id];
+  return `<div class="card"><div class="col-head"><b><span class="dot" style="background:${colorOf(id)}"></span>${id} ${esc(setupName(id))}</b>
+    <span>P@10 ${fmt(m["P@10"])} · nDCG ${fmt(m["nDCG@10"])}</span></div>
+    <div class="meta" style="font-family:ui-monospace,Menlo,monospace;letter-spacing:.15em;margin-bottom:4px" title="R relevant, N not relevant, ? not graded yet; rank 1 to 10">${esc(D.rn[id][need])}</div>${hits.map(h => hit(h)).join("")}</div>`;
+}
+
+function hit(h, liveGrade) {
+  const g = h.overall !== undefined ? h.overall : liveGrade;
+  const judges = h.judges ? Object.entries(h.judges) : [];
+  return `<div class="hit" data-case="${h.case_id}" tabindex="0">
+    <div class="rank">${h.rank}</div>
+    <div><div class="t">${esc(h.title || h.case_id)}</div><div class="meta">${h.year || ""} · ${esc((h.states || []).join(", ").toLowerCase())}${h.articles?.length ? " · art. " + esc(h.articles.join(", ")) : ""}</div></div>
+    ${badge(g, h.status)}
+    <div class="detail">
+      ${h.snippet ? `<div class="snip">${mark(h.snippet)}</div>` : ""}
+      ${judges.map(([j, v]) => `<div class="judge"><b>${j}</b>${badge(v.grade)}<span>${esc(v.note)}</span></div>`).join("")}
+      ${h.status && g == null ? `<div class="muted">${esc(h.status)}</div>` : ""}
+      <a href="https://hudoc.echr.coe.int/eng?i=${h.case_id}" target="_blank" rel="noopener">Open in HUDOC ↗</a>
+    </div></div>`;
+}
+
+function bindHits(root) {
+  document.querySelectorAll(`${root} .hit`).forEach(el => {
+    el.onclick = e => { if (e.target.tagName !== "A") el.classList.toggle("open"); };
+    el.onkeydown = e => { if (e.key === "Enter") el.classList.toggle("open"); };
+    el.onmouseenter = () => document.querySelectorAll(`${root} .hit[data-case="${el.dataset.case}"]`).forEach(x => x.classList.add("hl"));
+    el.onmouseleave = () => document.querySelectorAll(`${root} .hit.hl`).forEach(x => x.classList.remove("hl"));
+  });
+}
+
+// ---------------------------------------------------------------- search
+function searchTab() {
+  $("#search").innerHTML = `<div class="card" style="margin-bottom:12px">
+    <h2>Live search</h2>
+    <p class="muted" style="font-size:13px">Runs the setup in Solr now. Type anything, in your own words, and pick a setup. Choosing an information need instead uses its query and filter and shows the judges' grade of each case. Reformulation (S3.1) and HyDE (S3.3) use texts an LLM wrote for the 12 needs; for any other query they run without that step, and the page says so.</p>
+    <form class="search-form" id="sf">
+      <input id="q" placeholder="e.g. police beat him until he signed" aria-label="query">
+      <select id="need" aria-label="information need"><option value="">Free query</option>${D.needs.map(n => `<option value="${n.id}">${n.id} ${esc(n.title)}</option>`).join("")}</select>
+      <select id="setup" aria-label="setup">${D.setups.map(s => `<option value="${s.id}" ${s.id === "S4" ? "selected" : ""}>${s.id} ${esc(s.name)}</option>`).join("")}</select>
+      <button class="go">Search</button>
+    </form></div><div id="out"></div>`;
+  $("#need").onchange = () => { const n = D.needs.find(x => x.id === $("#need").value); if (n) $("#q").value = n.query; };
+  $("#sf").onsubmit = async e => {
+    e.preventDefault();
+    const q = $("#q").value.trim(); if (!q) return;
+    const need = $("#need").value, n = D.needs.find(x => x.id === need);
+    if (n && n.query !== q) $("#need").value = "";
+    $("#out").innerHTML = `<p class="muted">Searching…</p>`;
+    try {
+      const r = await (await fetch(`/api/search?${new URLSearchParams({q, setup: $("#setup").value, need: $("#need").value})}`)).json();
+      if (r.error) { $("#out").innerHTML = `<div class="card err">${esc(r.error)}</div>`; return; }
+      $("#out").innerHTML = `<div class="card"><div class="col-head"><b>${esc($("#setup").value)} · ${r.found.toLocaleString()} cases</b>
+        <span>${r.seconds}s${r.filter ? " · filter " + esc(r.filter) : ""}</span></div>${r.note ? `<div class="banner prov" style="margin:8px 0">${esc(r.note)}</div>` : ""}${r.hits.length ? "" : '<p class="muted">No case matches.</p>'}${r.hits.map(h => hit({...h, overall: $("#need").value ? (h.overall ?? null) : undefined, status: $("#need").value ? "not in the judged pool" : ""}, undefined)).join("")}</div>`;
+      if (!$("#need").value) document.querySelectorAll("#out .badge.bp").forEach(b => b.remove());
+      bindHits("#out");
+    } catch (err) {
+      $("#out").innerHTML = `<div class="card err">Live search needs the local server (.venv/bin/python src/app.py) and Solr (docker compose up -d).</div>`;
+    }
+  };
+}
+
+// ---------------------------------------------------------------- shell
+function show(tab) {
+  state.tab = tab;
+  document.querySelectorAll("nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  ["overview", "needs", "search"].forEach(t => $("#" + t).hidden = t !== tab);
+  try { localStorage.setItem("se-tab", tab); } catch (e) {}
+}
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => show(b.dataset.tab));
+$("#theme").onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+  document.documentElement.dataset.theme = dark ? "light" : "dark";
+  try { localStorage.setItem("se-theme", document.documentElement.dataset.theme); } catch (e) {}
+};
+try { const t = localStorage.getItem("se-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+
+fetch("results.json").then(r => r.json()).then(data => {
+  D = data;
+  $("#banner").innerHTML = D.provisional
+    ? `<div class="banner prov"><b>Provisional results</b> (${esc(D.generated)}): ${Object.values(D.missing).flat().length} cases of the pool have no final grade yet and count as not relevant; ${Object.values(D.progress.to_grade).reduce((a, b) => a + b, 0)} grades are still to be given. The choice of S4 may change.</div>`
+    : `<div class="banner final"><b>Final results</b> · every judged case has its final grade · generated ${esc(D.generated)}</div>`;
+  overview(); needs(); searchTab();
+  let t = "overview"; try { t = localStorage.getItem("se-tab") || t; } catch (e) {}
+  show(t);
+}).catch(() => { $("#banner").innerHTML = `<div class="banner prov">Could not load results.json — run <code>python src/export_results.py</code> and open this page through <code>.venv/bin/python src/app.py</code>.</div>`; });
+</script>
+</body>
+</html>
