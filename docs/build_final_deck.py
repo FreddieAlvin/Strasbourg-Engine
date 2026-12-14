@@ -18,9 +18,15 @@ RESULTS = json.loads(RESULTS_FILE.read_text(encoding="utf-8")) if RESULTS_FILE.e
 FINAL = RESULTS is not None and not RESULTS["provisional"]
 POOL = read_runs(10)
 POOL_SIZE = sum(len(v) for v in POOL.values())
+MEMBERS = ["Pedro Peras", "Alexandre Furriel", "Rui Peixoto", "Ekaterina Mesh"]
+
+
+def mean(group, setup, measure="nDCG@10"):
+    return RESULTS["means"][group][setup][measure]
 
 OUT = ROOT / "docs" / "Strasbourg_Engine_Final.pptx"
 LIGHT = RGBColor(0xD6, 0xDC, 0xE6)
+LIGHT_BLUE = RGBColor(0x6F, 0x8F, 0xC2)
 
 
 def notes(slide, content):
@@ -64,8 +70,9 @@ text(s, 0.6, 3.4, 11.5, 0.9, "Searching the facts of European Court of Human Rig
 text(s, 0.6, 4.6, 11.5, 0.4, "Final search system  ·  PRI 2026/27  ·  M.IA", size=16, color=GOLD, bold=True)
 text(s, 0.6, 5.1, 11.5, 0.8, "Lexical, semantic and hybrid search  ·  4 techniques  ·  12 information needs  ·  3 judges per case",
      size=16, color=STEEL)
-notes(s, "Group members: add names here or on this slide. One sentence: since the checkpoint we added semantic and hybrid "
-         "search, tested four techniques, and are judging everything together with three judges per case.")
+text(s, 0.6, 6.2, 11.5, 0.4, "  ·  ".join(MEMBERS), size=15, color=WHITE)
+notes(s, "One sentence: since the checkpoint we added semantic and hybrid search, tested four techniques on the hybrid, "
+         "judged every top-10 case with three judges, and chose a final setup with a rule fixed in advance.")
 
 # ================================================================ 2. Context
 s = new_slide()
@@ -100,7 +107,8 @@ rows = [("", "Checkpoint", "Final system"),
         ("Information needs", "7 (IN1–IN7)", "12 (IN8–IN12 are new)"),
         ("Judges per case", "1", "3 of 4; final grade = median"),
         ("Cases to judge", "94 (S0 + S1)", f"{POOL_SIZE}"),
-        ("Agreement", "not measured", "Fleiss and Cohen kappa")]
+        ("Agreement", "not measured", f"Fleiss kappa {RESULTS['agreement']['fleiss']:.2f}" if FINAL
+         else "Fleiss and Cohen kappa")]
 table(s, 0.6, 1.85, [2.9, 3.2, 6.0], [tuple((c, {"bold": True, "color": NAVY}) if i and not j else c
                                             for j, c in enumerate(r)) for i, r in enumerate(rows)], row_h=0.6, size=16)
 text(s, 0.6, 6.3, 12.1, 0.4, "The collection, the documents and the ranking of S0 and S1 did not change.", size=14, color=MUTED)
@@ -347,45 +355,217 @@ table(s, 0.6, 1.75, [4.5, 1.9, 1.9, 1.9, 1.9], rows, row_h=0.46, size=14)
 text(s, 0.6, 6.45, 12.1, 0.4, "Top 10 of each setup; pool = top 10 of the setups shown; three judges per case, median grade. "
      "IN1–IN7 chose S4, IN8–IN12 confirm it.", size=13, color=MUTED)
 footer(s, 12)
-notes(s, "Full tables, per-need results and P-R curves: report and interface. Write the findings here after `make final`.")
+notes(s, "Read the table by columns: on IN1-IN7 almost every setup is above 0.9, because four of those needs are saturated; "
+         "the differences are on IN8-IN12, the everyday-language needs. MAP@10, MRR, P@5 and the P-R curves are in the report "
+         "and in the interface. nDCG uses the grades as gains, so a case graded 2 counts twice as much as a 1.")
+if FINAL:
+    # ============================================================ 13. Findings
+    s = new_slide()
+    title(s, "Answers to the four questions", "Findings")
+    per = RESULTS["metrics"]
+    q = [("Q1", "Semantic finds what lexical misses",
+          f"Only on everyday wording: on IN8–IN12 S2 {mean('confirm', 'S2'):.2f} vs S1 {mean('confirm', 'S1'):.2f} nDCG@10 "
+          f"(IN11: {per['S1']['IN11']['nDCG@10']:.2f} → {per['S2']['IN11']['nDCG@10']:.2f}); on IN1–IN7 it is worse, "
+          f"{mean('choose', 'S2'):.2f} vs {mean('choose', 'S1'):.2f}."),
+         ("Q2", "The hybrid is the robust choice",
+          f"Never far from the best base: IN1–IN7 {mean('choose', 'S3'):.2f} (S1 {mean('choose', 'S1'):.2f}); "
+          f"IN8–IN12 {mean('confirm', 'S3'):.2f}, above S1 and S2. The two lists share 2.9 of 10 cases."),
+         ("Q3", "The best technique depends on the needs",
+          f"IN1–IN7: multi-paragraph best, HyDE worst. IN8–IN12: HyDE best ({mean('confirm', 'S3.3'):.2f}). "
+          f"Only query reformulation beats S3 on both groups ({mean('choose', 'S3.1'):.2f} / {mean('confirm', 'S3.1'):.2f})."),
+         ("Q4", "S4 does not confirm",
+          f"On IN8–IN12 S4 scores {mean('confirm', 'S4'):.2f}: better than S1 ({mean('confirm', 'S1'):.2f}) but below "
+          f"S3 ({mean('confirm', 'S3'):.2f}). The cross-encoder is the cause (next slides).")]
+    for i, (k, head, body) in enumerate(q):
+        x, y = 0.6 + (i % 2) * 6.15, 1.75 + (i // 2) * 2.55
+        card(s, x, y, 5.95, 2.35, name=k)
+        badge(s, x + 0.25, y + 0.25, k, d=0.62, size=15)
+        text(s, x + 1.05, y + 0.25, 4.7, 0.6, head, size=18, color=NAVY, bold=True, font=HEAD, anchor=MSO_ANCHOR.MIDDLE)
+        text(s, x + 0.3, y + 1.0, 5.4, 1.3, body, size=14)
+    footer(s, 13)
+    notes(s, "Q1: semantic search wins where the query words are not the words of the facts (IN9, IN11), and loses where "
+             "the legal term itself appears in the facts (IN2, IN4). Q2: the hybrid keeps the good cases of both lists. Q3: "
+             "the ranking of the techniques on IN1-IN7 is not the ranking on IN8-IN12; the differences on IN1-IN7 are small "
+             "because four needs are saturated. Q4: honest negative result; the rule was fixed before the results, so we "
+             "report it as it came out.")
 
-# ================================================================ 13. Limitations
+    # ============================================================ 14. Per need
+    s = new_slide()
+    title(s, "Per need: the gains are on everyday wording", "Results per need")
+    needs = [f"IN{i}" for i in range(1, 13)]
+    cd = CategoryChartData()
+    cd.categories = needs
+    for setup in ["S1", "S2", "S3", "S4"]:
+        cd.add_series(f"{setup} {next(x['name'] for x in RESULTS['setups'] if x['id'] == setup)}",
+                      [per[setup][n]["nDCG@10"] for n in needs])
+    ch = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.6), Inches(1.6), Inches(8.6), Inches(5.2),
+                            cd).chart
+    style_chart(ch)
+    color_series(ch, [STEEL, LIGHT_BLUE, NAVY, GOLD])
+    ch.value_axis.maximum_scale, ch.value_axis.minimum_scale, ch.value_axis.major_unit = 1.0, 0, 0.25
+    ch.value_axis.tick_labels.number_format = "0.00"
+    ch.value_axis.tick_labels.number_format_is_linked = False
+    ch.plots[0].gap_width = 70
+    for i, (k, d) in enumerate([("IN1–IN7", "saturated: IN1, IN5, IN6 at 1.0 for all"),
+                                ("IN9, IN11", "lexical near 0; semantic search finds relevant cases"),
+                                ("IN2, IN4", "semantic weakest: the facts use the query's legal words (defamation, headscarf)"),
+                                ("IN9, IN10, IN12", "S4 falls below S3: the cross-encoder reorders a good list")]):
+        y = 1.8 + i * 1.22
+        badge(s, 9.6, y, str(i + 1), d=0.45, size=14)
+        text(s, 10.2, y - 0.02, 2.6, 0.3, k, size=15, color=NAVY, bold=True)
+        text(s, 10.2, y + 0.32, 2.6, 0.9, d, size=12)
+    footer(s, 14)
+    notes(s, "nDCG@10 per need; S1 lexical, S2 semantic, S3 hybrid, S4 final. Values are in the report table "
+             "final_per_need and in the interface, where every case and every judge's reason can be opened.")
+
+    # ============================================================ 15. Ablation
+    s = new_slide()
+    title(s, "Ablation: the cross-encoder hurts in combination", "Ablation")
+    ab = RESULTS["ablation"]
+    cd = CategoryChartData()
+    cd.categories = [a["variant"].replace("without", "S4 without") if a["variant"] != "S4" else "S4"
+                     for a in ab]
+    cd.add_series("IN1–IN7 (choose)", [a["choose"]["nDCG@10"] for a in ab])
+    cd.add_series("IN8–IN12 (confirm)", [a["confirm"]["nDCG@10"] for a in ab])
+    ch = s.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(0.6), Inches(1.6), Inches(7.6), Inches(5.2),
+                            cd).chart
+    style_chart(ch)
+    color_series(ch, [NAVY, GOLD])
+    ch.value_axis.maximum_scale, ch.value_axis.minimum_scale, ch.value_axis.major_unit = 1.0, 0, 0.25
+    ch.value_axis.tick_labels.number_format = "0.00"
+    ch.value_axis.tick_labels.number_format_is_linked = False
+    ch.plots[0].gap_width = 80
+    for series in ch.plots[0].series:
+        series.data_labels.show_value = True
+        series.data_labels.number_format = "0.00"
+        series.data_labels.number_format_is_linked = False
+        series.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+        series.data_labels.font.size = Pt(11)
+    best = ab[-1]
+    card(s, 8.6, 1.75, 4.1, 2.3, name="Without rerank")
+    text(s, 8.9, 1.95, 3.6, 0.3, "S4 WITHOUT RE-RANKING", size=12, color=GOLD, bold=True)
+    text(s, 8.9, 2.3, 3.6, 0.8, f"{best['confirm']['nDCG@10']:.2f}", size=40, color=NAVY, bold=True, font=HEAD)
+    text(s, 8.9, 3.25, 3.6, 0.7, f"nDCG@10 on IN8–IN12, against {ab[0]['confirm']['nDCG@10']:.2f} for S4", size=13)
+    bullets(s, 8.6, 4.3, 4.1, 2.5, [
+        "Alone, the cross-encoder gained only +0.005 on IN1–IN7: within noise, yet kept by the rule",
+        "It was trained on web questions (MS MARCO), not on legal facts",
+        "Not adopted after the fact: that would choose on the confirm needs"], size=13, spacing=6)
+    footer(s, 15)
+    notes(s, "Every combination of techniques was run and judged, so removing one technique from S4 is a real, judged run. "
+             "Removing reformulation or multi-paragraph changes almost nothing; removing the re-ranker raises nDCG@10 on both "
+             "groups. We do not switch S4 to that run, because we saw the confirm needs: it is a finding and a recommendation "
+             "for future work, not a result. (Numbers here use the pool of the four ablation runs, so S4 differs slightly "
+             "from the results table.)")
+
+    # ============================================================ 16. Agreement
+    s = new_slide()
+    title(s, "The judges agree: Fleiss kappa " + f"{RESULTS['agreement']['fleiss']:.2f}", "Agreement")
+    pairs = RESULTS["agreement"]["pairs"]
+    cd = CategoryChartData()
+    cd.categories = list(pairs)
+    cd.add_series("Cohen kappa, relevant / not", [v["kappa"] for v in pairs.values()])
+    ch = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(0.6), Inches(1.6), Inches(7.0), Inches(4.6),
+                            cd).chart
+    style_chart(ch, legend=False)
+    color_series(ch, [NAVY])
+    ch.value_axis.maximum_scale, ch.value_axis.minimum_scale, ch.value_axis.major_unit = 1.0, 0, 0.2
+    ch.value_axis.tick_labels.number_format = "0.0"
+    ch.value_axis.tick_labels.number_format_is_linked = False
+    sr = ch.plots[0].series[0]
+    sr.data_labels.show_value = True
+    sr.data_labels.number_format = "0.00"
+    sr.data_labels.number_format_is_linked = False
+    sr.data_labels.position = XL_LABEL_POSITION.INSIDE_END
+    sr.data_labels.font.color.rgb = WHITE
+    sr.data_labels.font.size = Pt(12)
+    text(s, 0.6, 6.3, 7.0, 0.4, f"{RESULTS['agreement']['cases_with_3']} cases with three grades; kappa on relevant "
+         "(1 or 2) vs not (0), measured before any discussion", size=12, color=MUTED)
+    for i, (k, d) in enumerate([("0.80–0.90 for every pair", "substantial to almost perfect on the Landis and Koch scale"),
+                                ("Low per-need kappa ≠ disagreement", "IN5: 96% same label but kappa ≈ 0, because "
+                                 "almost every case is relevant (kappa paradox)"),
+                                ("Median grade", "a single disagreeing judge never decides a case")]):
+        y = 1.8 + i * 1.5
+        badge(s, 8.1, y, str(i + 1), d=0.45, size=14)
+        text(s, 8.7, y - 0.02, 4.0, 0.3, k, size=15, color=NAVY, bold=True)
+        text(s, 8.7, y + 0.33, 4.0, 1.1, d, size=13)
+    footer(s, 16)
+    notes(s, "Fleiss kappa over all cases with three grades; Cohen kappa per pair. Grades are reduced to relevant/not "
+             "because the evaluation counts 1 and 2 as relevant. Cases whose grades were drafted for a teammate by an AI "
+             "assistant are marked [AI draft] and excluded, because they would repeat the same judgment.")
+
+    # ============================================================ 17. Interface
+    s = new_slide()
+    title(s, "The interface: every number can be opened", "Demo")
+    shot = ROOT / "docs" / "interface.png"
+    if shot.exists():
+        s.shapes.add_picture(str(shot), Inches(0.6), Inches(1.6), width=Inches(7.9))
+    else:
+        card(s, 0.6, 1.75, 7.9, 4.9, fill=NAVY, name="Demo script")
+        text(s, 0.95, 1.95, 7.2, 0.35, "DEMO SCRIPT  ·  2 MINUTES", size=12, color=GOLD, bold=True)
+        bullets(s, 0.95, 2.45, 7.2, 4.1, [
+            "Overview: the nine setups on IN1–IN7 and IN8–IN12, and the rule that chose S4",
+            "Information needs → IN11: S1, S2 and S4 side by side; S1 finds no relevant case, S4 finds six",
+            "Open a case: the three judges' grades and reasons, the snippet, the HUDOC link",
+            "Search: “police beat him until he signed” with S3; rank 1 is a coerced confession",
+        ], size=15, color=WHITE, spacing=12)
+    for i, (k, d) in enumerate([("Overview", "the setups, mean measures per group of needs, P-R curves, the choice of S4"),
+                                ("Information needs", "top 10 of any setups side by side; each case with its grade, "
+                                 "every judge's reason, the snippet and a HUDOC link"),
+                                ("Search", "any text, any setup, live in Solr")]):
+        y = 1.75 + i * 1.6
+        badge(s, 8.9, y, str(i + 1), d=0.45, size=14)
+        text(s, 9.5, y - 0.02, 3.3, 0.3, k, size=15, color=NAVY, bold=True)
+        text(s, 9.5, y + 0.33, 3.3, 1.2, d, size=13)
+    text(s, 8.9, 6.4, 3.9, 0.4, "make app  →  http://localhost:8765", size=12, color=MUTED, font=MONO)
+    footer(s, 17)
+    notes(s, "Live demo if time allows (Solr must be running): open IN11 with S1 and S2 side by side, then type a free query "
+             "such as 'police beat him until he signed' with S3. Otherwise point to the video.")
+
+# ================================================================ Limitations
+N_LIMITS = 13 + (5 if FINAL else 0)
 s = new_slide()
 title(s, "Limitations to keep in mind", "Discussion")
 items = [("New needs favour semantic search", "IN8–IN12 use everyday words on purpose"),
          ("Two design choices saw rankings", "S2-multi was motivated by one wrong result; the LLM prompts were worded after seeing rankings"),
          ("One judge is not fully blind", "the first judge's sheets list the new cases at the end"),
          ("The pool is the limit", "recall, MAP and curves count only judged cases"),
-         ("S4 is chosen on few needs", "seven to choose, five to confirm; no significance test yet")]
+         ("S4 is chosen on few needs", "seven to choose, five to confirm; no significance test")]
 for i, (k, d) in enumerate(items):
     y = 1.75 + i * 0.98
     card(s, 0.6, y, 12.1, 0.84, name=k)
     badge(s, 0.8, y + 0.15, "!", d=0.54, size=16)
     text(s, 1.6, y, 4.4, 0.84, k, size=16, color=NAVY, bold=True, anchor=MSO_ANCHOR.MIDDLE)
     text(s, 6.1, y, 6.4, 0.84, d, size=15, anchor=MSO_ANCHOR.MIDDLE)
-footer(s, 13)
+footer(s, N_LIMITS)
 notes(s, "State these before being asked. The split of the needs reduces, but does not remove, the risk of choosing S4 on the "
          "data that scores it.")
 
-# ================================================================ 14. Next steps
-s = new_slide(dark=True)
-text(s, 0.6, 0.62, 12, 0.8, "Status and next steps", size=34, color=WHITE, font=HEAD, bold=True)
-text(s, 0.6, 1.6, 5.6, 0.4, "DONE", size=13, color=GOLD, bold=True)
-bullets(s, 0.6, 2.05, 5.6, 4.4, [
-    "Semantic and hybrid search, in Solr",
-    "Four techniques on the hybrid; all 16 combinations judged",
-    "Judging sheets for three judges per case",
-    "Lexical tests that answer the checkpoint feedback",
-], size=16, color=LIGHT, spacing=14)
-text(s, 7.0, 1.6, 5.6, 0.4, "NEXT", size=13, color=GOLD, bold=True)
-bullets(s, 7.0, 2.05, 5.6, 4.4, [
-    "Finish the judging; report the agreement",
-    "Score the setups; choose S4 on IN1–IN7, confirm on IN8–IN12",
-    "Per-need analysis, P-R curves, ablation",
-    "Report and 2-minute demo video with subtitles",
-], size=16, color=LIGHT, spacing=14)
-footer(s, 14, dark=True)
-notes(s, "Replace this slide with the conclusions once the results exist.")
+# ================================================================ Conclusions
+if FINAL:
+    s = new_slide(dark=True)
+    text(s, 0.6, 0.62, 12, 0.8, "Conclusions", size=34, color=WHITE, font=HEAD, bold=True)
+    text(s, 0.6, 1.6, 5.8, 0.4, "WHAT WE LEARNED", size=13, color=GOLD, bold=True)
+    bullets(s, 0.6, 2.05, 5.9, 4.6, [
+        f"Lexical and semantic search find different cases; their hybrid is the most robust setup "
+        f"(nDCG@10 {mean('choose', 'S3'):.2f} / {mean('confirm', 'S3'):.2f})",
+        "Query reformulation is the only technique that helps on both groups of needs",
+        "Choosing techniques one by one on seven needs did not transfer: the re-ranker hurts in combination",
+    ], size=16, color=LIGHT, spacing=14)
+    text(s, 7.0, 1.6, 5.6, 0.4, "NEXT", size=13, color=GOLD, bold=True)
+    bullets(s, 7.0, 2.05, 5.6, 4.6, [
+        f"Test S3 + reformulation + multi-paragraph (no re-ranker, {RESULTS['ablation'][-1]['confirm']['nDCG@10']:.2f} on "
+        "IN8–IN12) on new needs",
+        "A legal-domain re-ranker instead of a web-trained one",
+        "More needs and a significance test before choosing",
+    ], size=16, color=LIGHT, spacing=14)
+    footer(s, N_LIMITS + 1, dark=True)
+    notes(s, "Close with the main message: hybrid search plus query reformulation is what we would deploy; the automatic "
+             "selection rule was honest but too fragile with seven needs. Then questions.")
+else:
+    s = new_slide(dark=True)
+    text(s, 0.6, 0.62, 12, 0.8, "Status and next steps", size=34, color=WHITE, font=HEAD, bold=True)
+    bullets(s, 0.6, 2.05, 11, 4.4, ["Finish the judging, then run make final"], size=16, color=LIGHT)
+    footer(s, N_LIMITS + 1, dark=True)
 
 prs.save(OUT)
 print(f"Wrote {OUT.relative_to(ROOT)} ({len(prs.slides)} slides)")

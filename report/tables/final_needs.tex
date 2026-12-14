@@ -1,0 +1,24 @@
+\begin{table*}[t]
+  \caption{Per need: relevance of the top 10, rank 1 to 10 (R: grade 1 or 2; N: grade 0), and nDCG@10. IN1--IN7 chose S4; IN8--IN12 confirm it. All setups: interface and \texttt{app/results.json}.}
+  \label{tab:final_needs}
+  \small
+  \begin{tabular}{llrlrlrlr}
+    \toprule
+    Need & \multicolumn{2}{c}{S1 Lexical} & \multicolumn{2}{c}{S2 Semantic} & \multicolumn{2}{c}{S3 Hybrid} & \multicolumn{2}{c}{S4 Final} \\
+    \midrule
+    IN1 & \texttt{RRRRRRRRRR} & 0.96 & \texttt{RRRRRRRRRN} & 0.89 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 \\
+    IN2 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRNRRRRRNN} & 0.65 & \texttt{RRRRNNNRRN} & 0.70 & \texttt{RRRRRRRRRN} & 0.80 \\
+    IN3 & \texttt{RRRRRRRRRR} & 0.87 & \texttt{NRRRRNRRRR} & 0.67 & \texttt{RRRRRRRNRR} & 0.89 & \texttt{RRRRRRRRRR} & 0.97 \\
+    IN4 & \texttt{RRRRRRNNNN} & 0.84 & \texttt{NRRRRNNRNN} & 0.57 & \texttt{RRRNRRRNNR} & 0.88 & \texttt{NRRRRRRRNN} & 0.75 \\
+    IN5 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 \\
+    IN6 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 & \texttt{RRRRRRRRRR} & 1.00 \\
+    IN7 & \texttt{RRRNRNRRRR} & 0.79 & \texttt{RRRRRRRRRR} & 0.97 & \texttt{RRRRRRRRNR} & 0.93 & \texttt{RRRRRNRRRR} & 0.92 \\
+    \midrule
+    IN8 & \texttt{RNNRNNNNNN} & 0.41 & \texttt{NNRRNNNNNN} & 0.27 & \texttt{RNRNRNNRNN} & 0.58 & \texttt{RRRNNNRRNN} & 0.66 \\
+    IN9 & \texttt{NNNNNRNNNN} & 0.14 & \texttt{RNNRNNNNNN} & 0.28 & \texttt{NNRRRNNRNN} & 0.48 & \texttt{NRNNNNNNNN} & 0.12 \\
+    IN10 & \texttt{RNRRRRRNNN} & 0.59 & \texttt{RRRRNRNNNR} & 0.65 & \texttt{RRRRRRRNRR} & 0.91 & \texttt{RRNRRNNRNR} & 0.71 \\
+    IN11 & \texttt{NNNNNNNNNN} & 0.00 & \texttt{RNNRNNNNNR} & 0.40 & \texttt{NNNNNNNNRR} & 0.09 & \texttt{NRRNRNRNRR} & 0.49 \\
+    IN12 & \texttt{RRRRRRRRNN} & 0.89 & \texttt{RRRRRRNRNR} & 0.89 & \texttt{RRRRRRRRRN} & 0.97 & \texttt{RRRRNRRRNN} & 0.77 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

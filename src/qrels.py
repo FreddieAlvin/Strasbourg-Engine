@@ -20,6 +20,7 @@ from sheets import OVERALL, PER_CASE, ROOT, grades, judges, needs, read_rows, sh
 
 QRELS = ROOT / "eval" / "qrels.txt"
 ASSESSMENTS = ROOT / "eval" / "results" / "assessments.csv"
+AI_DRAFT = "[AI draft]"
 
 
 def fleiss_kappa(cases):
@@ -98,8 +99,15 @@ def main():
     active = [j for j in people if any(per_need[n][j] for n in per_need)]
     if len(active) < 2:
         return
+    # Cases graded on a teammate's behalf (note "[AI draft] ...") carry the same judgment more than once,
+    # so they are kept in the qrels but left out of the agreement.
+    drafted = {(n, r["case_id"]) for n in per_need for j in people
+               for r in read_rows(sheet(n, j)) if r["notes"].startswith(AI_DRAFT)}
+    for need, by in per_need.items():
+        for j in by:
+            by[j] = {c: g for c, g in by[j].items() if (need, c) not in drafted}
     print(f"\nAgreement on the individual sheets, kappa on relevant/not ({', '.join(active)}); "
-          f"per need: cases with {PER_CASE} grades")
+          f"per need: cases with {PER_CASE} grades; {len(drafted)} AI-drafted cases left out")
     pooled = []
     for need, by in per_need.items():
         given = {c: [by[j][c] for j in active if c in by[j]] for c in sorted(set().union(*by.values()))}

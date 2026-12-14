@@ -1,0 +1,21 @@
+\begin{table*}[t]
+  \caption{Mean effectiveness of the setups (top 10; pool: top 10 of all setups shown; three assessors per case, median grade; best value in bold). IN1--IN7 chose S4; IN8--IN12 confirm it.}
+  \label{tab:final_results}
+  \small
+  \begin{tabular}{llrrrrrr}
+    \toprule
+    & & \multicolumn{3}{c}{IN1--IN7 (choose)} & \multicolumn{3}{c}{IN8--IN12 (confirm)} \\
+    Setup & & P@10 & MAP@10 & nDCG@10 & P@10 & MAP@10 & nDCG@10 \\
+    \midrule
+    S0 & Baseline & 0.871 & 0.400 & 0.865 & 0.280 & 0.235 & 0.371 \\
+    S1 & Lexical & 0.914 & 0.438 & 0.923 & 0.340 & 0.291 & 0.407 \\
+    S2 & Semantic & 0.843 & 0.372 & 0.821 & 0.420 & 0.368 & 0.497 \\
+    S3 & Hybrid & 0.871 & 0.429 & 0.916 & 0.560 & 0.490 & 0.604 \\
+    S3.1 & Hybrid + query reformulation & 0.914 & 0.455 & 0.933 & \textbf{0.620} & \textbf{0.591} & 0.696 \\
+    S3.2 & Hybrid + multi-paragraph & \textbf{0.943} & \textbf{0.473} & \textbf{0.962} & 0.540 & 0.444 & 0.596 \\
+    S3.3 & Hybrid + HyDE & 0.871 & 0.417 & 0.877 & 0.540 & 0.579 & \textbf{0.720} \\
+    S3.4 & Hybrid + cross-encoder & 0.929 & 0.434 & 0.921 & 0.540 & 0.476 & 0.580 \\
+    S4 & Final & 0.929 & 0.434 & 0.920 & 0.500 & 0.428 & 0.550 \\
+    \bottomrule
+  \end{tabular}
+\end{table*}

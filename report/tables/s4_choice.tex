@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+  \caption{Choice of the techniques of S4: mean nDCG@10 on IN1--IN7, each technique added alone to the hybrid S3.}
+  \label{tab:s4_choice}
+  \small
+  \begin{tabular}{llrrl}
+    \toprule
+    Setup & Technique & nDCG@10 & vs S3 & S4 \\
+    \midrule
+    S3 & base & 0.916 & -- & -- \\
+    S3.1 & query reformulation & 0.933 & +0.017 & kept \\
+    S3.2 & multi-paragraph scoring & 0.962 & +0.046 & kept \\
+    S3.3 & hypothetical documents (HyDE) & 0.877 & -0.039 & left out \\
+    S3.4 & cross-encoder re-ranking & 0.921 & +0.005 & kept \\
+    \bottomrule
+  \end{tabular}
+\end{table}

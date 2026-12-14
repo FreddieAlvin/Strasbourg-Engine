@@ -20,7 +20,7 @@ from pathlib import Path
 
 import sheets
 from evaluate import QRELS, RECALL_LEVELS, RUNS, evaluate, read_qrels, read_run, select_needs
-from qrels import cohen_kappa, fleiss_kappa
+from qrels import AI_DRAFT, cohen_kappa, fleiss_kappa
 from select_s4 import BASE, CHOICE, TECHNIQUES, s4_run
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -135,6 +135,16 @@ def write_report(setups, means, metrics, pr, rn, ablation):
         "N: not relevant), rank 1 to 10. All setups: interface and \\texttt{app/results.json}.}\n  \\label{tab:final_rn}\n"
         "  \\small\n  \\begin{tabular}{lllll}\n    \\toprule\n    Need & S1 & S2 & S3 & S4 \\\\\n    \\midrule\n    "
         + "\n    ".join(body) + "\n    \\bottomrule\n  \\end{tabular}\n\\end{table}\n", encoding="utf-8")
+    # The two per-need tables in one (report, page limit): R/N sequence and nDCG@10 of each setup.
+    body = [f"{n} & " + " & ".join(f"\\texttt{{{rn[s][n]}}} & {metrics[s][n]['nDCG@10']:.2f}" for s in show) + " \\\\"
+            for n in rn[order[0]]]
+    (tables / "final_needs.tex").write_text(
+        "\\begin{table*}[t]\n  \\caption{Per need: relevance of the top 10, rank 1 to 10 (R: grade 1 or 2; N: grade 0), "
+        "and nDCG@10. IN1--IN7 chose S4; IN8--IN12 confirm it. All setups: interface and \\texttt{app/results.json}.}\n"
+        "  \\label{tab:final_needs}\n  \\small\n  \\begin{tabular}{l" + "lr" * len(show) + "}\n    \\toprule\n    Need & "
+        + " & ".join(f"\\multicolumn{{2}}{{c}}{{{s} {next(x['name'] for x in setups if x['id'] == s)}}}" for s in show)
+        + " \\\\\n    \\midrule\n    " + "\n    ".join(body[:7]) + "\n    \\midrule\n    " + "\n    ".join(body[7:])
+        + "\n    \\bottomrule\n  \\end{tabular}\n\\end{table*}\n", encoding="utf-8")
     if ablation:
         lines = [f"{a['variant']} & " + " & ".join(f"{a[g][k]:.3f}" for g in ("choose", "confirm") for k in ("P@10", "nDCG@10"))
                  + " \\\\" for a in ablation]
@@ -208,7 +218,9 @@ def main():
             for j in people}
     triples, pairs = [], {}
     for n in rows:
-        by = {j: sheets.grades(n, j) for j in people}
+        drafted = {r["case_id"] for j in people for r in sheets.read_rows(sheets.sheet(n, j))
+                   if r["notes"].startswith(AI_DRAFT)}   # same judgment repeated: not counted in the agreement
+        by = {j: {c: g for c, g in sheets.grades(n, j).items() if c not in drafted} for j in people}
         for c in set().union(*by.values()):
             labels = [by[j][c] >= 1 for j in people if c in by[j]]
             if len(labels) == 3:

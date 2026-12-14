@@ -365,7 +365,7 @@ fetch("results.json").then(r => r.json()).then(data => {
   D = data;
   $("#banner").innerHTML = D.provisional
     ? `<div class="banner prov"><b>Provisional results</b> (${esc(D.generated)}): ${Object.values(D.missing).flat().length} cases of the pool have no final grade yet and count as not relevant; ${Object.values(D.progress.to_grade).reduce((a, b) => a + b, 0)} grades are still to be given. The choice of S4 may change.</div>`
-    : `<div class="banner final"><b>Final results</b> · every judged case has its final grade · generated ${esc(D.generated)}</div>`;
+    : "";
   overview(); needs(); searchTab();
   let t = "overview"; try { t = localStorage.getItem("se-tab") || t; } catch (e) {}
   show(t);

@@ -1,0 +1,16 @@
+\begin{table}[htbp]
+  \caption{Ablation of S4: each technique it keeps removed in turn (pool: top 10 of the setups in this table).}
+  \label{tab:final_ablation}
+  \small
+  \begin{tabular}{lrrrr}
+    \toprule
+    & \multicolumn{2}{c}{IN1--IN7} & \multicolumn{2}{c}{IN8--IN12} \\
+    Setup & P@10 & nDCG@10 & P@10 & nDCG@10 \\
+    \midrule
+    S4 & 0.929 & 0.920 & 0.500 & 0.594 \\
+    without reform & 0.929 & 0.920 & 0.500 & 0.595 \\
+    without multi & 0.929 & 0.921 & 0.500 & 0.585 \\
+    without rerank & 0.957 & 0.962 & 0.580 & 0.762 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
