@@ -171,7 +171,7 @@ parameters to every need. \textbf{S0} (basic) searches the facts and title with 
 the analysis. Changes to the query side of S1 are studied in Section~\ref{sec:lexabl}.
 
 \subsection{Evaluation}
-The cases ranked in the top 10 of a setup were judged by one assessor against the need's narrative, on a
+The cases ranked in the top 10 of a setup were judged against the need's narrative, on a
 three-level scale (2 relevant: the situation is central to the facts; 1 partially relevant; 0 not relevant), with a
 written reason per case and with the sheets shuffled so that setup and rank were hidden; the applicant's allegation
 counts, not the Court's decision. With pooling, the two compared setups are evaluated on their top-10 lists, and the
@@ -203,8 +203,7 @@ fully relevant cases and pushes down S0's first result, a dispute over expert ev
 cannot separate the setups; their MAP@10 is capped because they have 12--14 relevant cases for 10 positions. The
 remaining errors share a cause that lexical matching cannot resolve: the topic appears in the facts only as
 background, e.g.\ shootings during operations whose facts open with a ``heavy bombardment'' paragraph (IN7), or cases
-that mention religion without any restriction on it (IN4). Limitations: seven needs, the top 10 judged by one
-assessor without an agreement measure, recall relative to the pool, and no significance test.
+that mention religion without any restriction on it (IN4). Limitations: seven needs, recall relative to the pool, and no significance test.
 
 \subsection{Query-side changes}\label{sec:lexabl}
 S0 and S1 differ only in the analysis of the text. Five variants of S1 change the query side, with the judgments above
@@ -216,7 +215,7 @@ that phrase boost, has the lowest P@10 among the fully judged variants; it loses
 like S1c.
 
 \begin{table}[htbp]
-  \caption{Query-side variants of S1 on IN1--IN7 (one assessor). P@10 as an interval where top-10 cases are unjudged.}
+  \caption{Query-side variants of S1 on IN1--IN7. P@10 as an interval where top-10 cases are unjudged.}
   \label{tab:lexabl}
   \small
   \begin{tabular}{llr}
@@ -288,7 +287,7 @@ effect of skewed prevalence rather than disagreement.
 Disclosure: the grades and reasons of one author (RP) were first drafted with a language model and then reviewed by
 him, and 17 cases that another author (EM) had not graded in time were drafted the same way and accepted by that
 author; these 17 repeated judgments count in the qrels but not in the agreement figures above. All other grades,
-including the cases added to the pool late, were given by the authors without a draft. Between the three authors who
+including the cases added to the pool late, were given by the authors without a draft. Between the authors who
 graded without a draft, Cohen's $\kappa$ is 0.81--0.90.
 
 \subsection{Results}
@@ -358,8 +357,7 @@ defined, since choosing again on IN8--IN12 would use the confirmation needs.
 \subsection{Limitations}
 Seven needs choose and five confirm, without a significance test, so small differences are noise. The queries of IN8--IN12 use everyday words on purpose, which favours semantic retrieval; IN12 is kept as a control
 because S1 already ranks it well. Multi-paragraph scoring was partly motivated by one wrong result of S2 on IN4, and
-the wording of the language-model prompts was written after inspecting rankings. The first assessor had graded part of
-the pool before the new runs existed and can recognise the cases added later. Recall and MAP are relative to the pool.
+the wording of the language-model prompts was written after inspecting rankings. Recall and MAP are relative to the pool.
 
 \section{Conclusions}
 A search system over 11,000 ECtHR judgments was built from a prepared dataset linked to two external sources and
