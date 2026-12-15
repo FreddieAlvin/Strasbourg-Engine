@@ -7,8 +7,8 @@ answers by looking at search results.
 
 | File | LLM and version | Date | Run by | Attempts |
 |---|---|---|---|---|
-| reformulation.json | Gemini | 25 Nov | AF | 2 |
-| hyde.json | Gemini | 25 Nov | AF | 1 |
+| reformulation.json | Gemini Hydrogen | 25 Nov | AF | 2 |
+| hyde.json | Gemini Hydrogen | 25 Nov | AF | 1 |
 
 reformulation.json, attempt 1 (kept as reformulation_attempt1.json): IN5 had a four-word term, so the same prompt was
-run again. No ranking was produced with attempt 1. The exact Gemini version still has to be filled in.
+run again. No ranking was produced with attempt 1.

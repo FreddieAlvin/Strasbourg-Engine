@@ -1,11 +1,9 @@
-% Strasbourg Engine - project report (two-column ACM template, max. 4 pages excluding references, no cover page).
+% Strasbourg Engine - project report (two-column ACM template, max. 8 pages excluding references, no cover page).
 % Compile on Overleaf (acmart is preinstalled): upload the whole report/ folder (main.tex, references.bib,
 % figures/, tables/) and set main.tex as the main document. Generated inputs:
-%   figures/*.pdf  <- src/diagrams.py, src/export_results.py
-%   tables/*.tex   <- src/export_results.py (make final)
-% Cut to 4 pages: the collection statistics, the checkpoint tables and the lexical variants are summarised in the text;
-% their tables remain in tables/ (descriptive_stats, subregions, keywords, checkpoint_*, final_per_need, final_rn).
-% TODO: dataset licence and access date; Gemini model version (eval/llm/SOURCE.md); member e-mails if required.
+%   figures/*.pdf  <- notebooks/01_data_exploration.ipynb, src/diagrams.py, src/evaluate.py
+%   tables/*.tex   <- notebooks/01_data_exploration.ipynb, src/evaluate.py
+% Merged 15 Dec: Pedro's version, plus the results, agreement and findings of Alex's version (make final).
 \documentclass[sigconf,nonacm]{acmart}
 \usepackage{booktabs}
 
@@ -16,101 +14,133 @@
 
 \title{Strasbourg Engine: Searching the Facts of European Court of Human Rights Judgments}
 
-\author{Pedro Peras}
+\author{Alexandre Duarte Abreu Furriel}
 \affiliation{\institution{Faculty of Engineering, University of Porto}\city{Porto}\country{Portugal}}
-\author{Alexandre Furriel}
+\author{Ekaterina Meshkova}
 \affiliation{\institution{Faculty of Engineering, University of Porto}\city{Porto}\country{Portugal}}
-\author{Rui Peixoto}
+\author{Rui Pedro Costa Peixoto}
 \affiliation{\institution{Faculty of Engineering, University of Porto}\city{Porto}\country{Portugal}}
-\author{Ekaterina Mesh}
+\author{Pedro Miguel Gonçalves Pereira}
 \affiliation{\institution{Faculty of Engineering, University of Porto}\city{Porto}\country{Portugal}}
 
 \begin{abstract}
-Lawyers and researchers look for earlier judgments of the European Court of Human Rights whose facts match a
-situation, but the facts are long narratives whose words often differ from the legal concept a user has in mind. We
-index 11,000 judgments and their 262,580 fact paragraphs, linked to the UN M49 classification and to Wikidata, in
-Apache Solr, and compare lexical (BM25), semantic (paragraph embeddings) and hybrid (reciprocal rank fusion) search,
-and four techniques added to the hybrid. Twelve information needs were judged by three of four assessors per case
-(Fleiss' $\kappa=0.85$). The two first-stage methods return different cases, and their hybrid is the most robust
+Finding earlier judgments of the European Court of Human Rights (ECtHR) that share a factual situation with a new
+case is a recurring task for lawyers and researchers, but the facts are described in long narrative text whose
+vocabulary often differs from the legal concept a user has in mind. We build a search system over 11,000 ECtHR
+judgments (2001--2019) from the ECtHR-NAACL2021 dataset, linked to the UN M49 country classification and to
+Wikidata. A reproducible pipeline cleans the facts, links each respondent state and produces one document per case
+and one per fact paragraph (262,580), indexed in Apache Solr. A first evaluation on seven information needs shows that an English analysis chain improves on a lowercase-only
+baseline without being worse on any need. The final system adds semantic retrieval over paragraph
+embeddings and a hybrid of both, and studies four techniques (query reformulation, multi-paragraph scoring,
+hypothetical documents and cross-encoder re-ranking), alone and combined, on twelve needs with three of four assessors per
+case (Fleiss' $\kappa=0.85$). The two first-stage methods return different cases, and their hybrid is the most robust
 setup: on five needs written in everyday words its nDCG@10 is 0.60, against 0.41 for lexical search, while it matches
 lexical search on seven needs with legal wording. Query reformulation by a language model is the only technique that
 improves the hybrid on both groups of needs. A final setup that keeps every technique that improved the hybrid on the
 first seven needs does not confirm on the other five, because a cross-encoder re-ranker that gained little alone harms
 the combination.
+
 \end{abstract}
 
-\keywords{information retrieval, legal search, European Court of Human Rights, Solr, hybrid search, evaluation}
+\keywords{information retrieval, legal search, European Court of Human Rights, Solr, evaluation}
 
 \maketitle
 
 % =========================================================================================== %
 \section{Introduction}
-The European Court of Human Rights (ECtHR) rules on applications alleging that a member state violated the European
-Convention on Human Rights. Each judgment describes the facts, the articles invoked and the Court's decision. Users
-look for judgments whose \emph{facts} match a situation (prisoners held in overcrowded cells, a reporter attacked
-because of their work), which keyword search handles poorly when the user names a concept (``coerced confession'')
-that the facts describe in other words (``the policemen beat him to make him sign''). Many cases also mention a topic
-only as background. We describe the data (Section~\ref{sec:data}), the search system (Section~\ref{sec:system}), its
-evaluation (Section~\ref{sec:eval}) and the results (Section~\ref{sec:results}).
+The ECtHR rules on applications alleging that a member state of the Council of Europe violated the European
+Convention on Human Rights. Each judgment describes the facts of the case, the articles invoked by the applicant
+and the Court's decision. Users such as lawyers, researchers and non-governmental organisations look for judgments
+whose \emph{facts} match a situation (for example, prisoners held in overcrowded cells), which keyword search
+handles poorly when the user names a legal concept (``coerced confession'') that the facts describe in concrete,
+different words.
+
+This report describes the data preparation (Section~\ref{sec:data}), the lexical search system and its evaluation
+(Section~\ref{sec:ir}), and the final system, with semantic and hybrid retrieval (Section~\ref{sec:final}).
 
 % =========================================================================================== %
-\section{Data}\label{sec:data}
-The main source is ECtHR-NAACL2021~\cite{chalkidis2021}, an enriched version of the dataset of
-\citet{chalkidis2019}: 11,000 English judgments in chronological splits (train 9,000, 2001--2016; dev and test 1,000
-each, up to 2019). Each case has its facts as a list of paragraphs, the respondent states, the articles alleged and
-found violated, and the fact paragraphs the Court relied on (silver rationales for 52\% of the cases). Two external
-sources are linked through the respondent state: the UN M49 classification~\cite{m49} (region, sub-region) and
-Wikidata~\cite{wikidata} (item identifier).
+\section{Data Preparation}\label{sec:data}
 
-Figure~\ref{fig:dfd} shows the pipeline. \texttt{fetch\_external.py} downloads M49 (HTML) and queries Wikidata
-(SPARQL) once, so the rest runs offline. \texttt{prepare.py} removes the paragraph numbers from the text (kept in a
-field, since the Court's assessment cites them), normalises whitespace and hyphen variants, adds the article names,
-and links the 47 state names to M49 and Wikidata (eight need an alias, e.g.\ \textsc{Russia}~$\rightarrow$~RUS; every
-case is linked). It writes one document per case and one per fact paragraph. \texttt{embed.py} encodes every paragraph
-for semantic search. Figure~\ref{fig:uml} shows the domain model.
+\subsection{Data sources}
+The main source is ECtHR-NAACL2021~\cite{chalkidis2021}, an enriched version of the ECtHR dataset of
+\citet{chalkidis2019} with 11,000 English judgments distributed as JSON Lines in chronological splits (train 9,000,
+2001--2016; dev 1,000; test 1,000, 2017--2019). Each case has its facts as a list of paragraphs, the respondent
+states, the articles alleged and found violated, and the fact paragraphs the Court relied on (silver rationales for
+52\% of the cases; expert gold rationales for 50 test cases). Two external sources are linked through the respondent
+state: the UN M49 classification~\cite{m49} (region and sub-region) and Wikidata~\cite{wikidata} (item identifier).
+The dataset is distributed under CC BY-NC-SA 4.0 licence\footnote{\url{https://creativecommons.org/licenses/by-nc-sa/4.0/}} and was downloaded on 1 October 2026.
 
-The collection is clean (no duplicates, nulls or empty facts) and skewed: the median case has 1,033 words and 17
-paragraphs, the longest 35,416 words; the median paragraph has 46 words. Article~6 (fair trial) is alleged in 57\% of
-the cases and 90\% end in a violation. Through M49, Eastern Europe accounts for 54\% of the cases with a 95\%
-violation rate, against 69--72\% for Western and Northern Europe. TF-IDF keywords of the facts per article recover
-each article's topic (e.g.\ \emph{cell, prison} for Article~3; \emph{newspaper, defamation} for Article~10).
-% TODO: dataset licence and access date.
+\subsection{Processing pipeline}
+Figure~\ref{fig:dfd} shows the pipeline. \texttt{fetch\_external.py} downloads the M49 table (HTML) and queries
+Wikidata (SPARQL) once, storing both as CSV so that the rest of the pipeline runs offline. \texttt{prepare.py} merges
+the three splits, removes the original paragraph numbers from the text (keeping them in a separate field, since the
+Court's assessment cites them), normalises whitespace and hyphen variants (soft hyphens split words during
+tokenization), adds the article names from the Convention, and links each of the 47 respondent-state names to
+M49 and Wikidata (eight names need an alias, e.g.\ \textsc{Russia} $\rightarrow$ RUS; all cases are linked). It
+writes one document per case (11,000) and one per fact paragraph (262,580) as JSON Lines. \texttt{embed.py} encodes
+every paragraph as a vector for semantic retrieval (Section~\ref{sec:final}). Lowercasing, stemming and
+stopword removal are deliberately left to the search engine, so that retrieval setups can differ in them.
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{figures/pipeline_dfd.pdf}
-  \caption{Data flow of the pipeline: external sources, processes (with their program), formats and stores.}
+  \includegraphics[width=\textwidth]{figures/pipeline_dfd.pdf}
+  \caption{Data flow diagram of the pipeline: external entities, processes (with the program implementing each),
+  data flows (with their format) and data stores.}
   \label{fig:dfd}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[t]
+\subsection{Domain model}
+Figure~\ref{fig:uml} shows the conceptual model. A case is composed of fact paragraphs, is lodged by applicants
+against one or more respondent states, and alleges and violates Convention articles; paragraphs are cited in the
+Court's assessment of an article. Respondent states belong to an M49 sub-region (linked data).
+
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=0.85\columnwidth]{figures/domain_uml.pdf}
-  \caption{Domain model (UML class diagram).}
+  \includegraphics[width=0.8\textwidth]{figures/domain_uml.pdf}
+  \caption{UML class diagram of the domain.}
   \label{fig:uml}
-\end{figure}
+\end{figure*}
 
-\paragraph{Information needs.} Twelve needs follow the TREC topic format: a query as a user would type it, a
-description, and a narrative stating what is relevant, partially relevant and not relevant (Table~\ref{tab:needs}).
-IN1--IN7 come from the first evaluation; they cover factual situations, concepts described in other words, procedural
-fairness, conflicting rights and one need restricted by linked metadata (IN5, M49 sub-region). Four of them were
-already solved by lexical search, so IN8--IN12 were added with everyday wording, further from that of the facts.
+\subsection{Collection characterization}
+The collection is clean: no duplicate identifiers, null values or empty facts. Its distributions are skewed
+(Table~\ref{tab:descriptive_stats}): the median case has 1,033 words and 17 fact paragraphs, but the longest has
+35,416 words. Article~6 (fair trial) is alleged in 57\% of the cases and 90\% of the cases end in a violation.
+Linked to M49, Eastern Europe accounts for 54\% of the cases with a 95\% violation rate, against 69--72\% for
+Western and Northern Europe (Table~\ref{tab:subregions}). TF-IDF keyword extraction over the facts
+(Table~\ref{tab:keywords}) recovers each article's legal topic and shows the vocabulary gap that motivates the
+information needs.
+% Further figures available in figures/: cases_per_year, top_countries, articles_alleged_vs_violated,
+% document_length, density_lengths, length_over_time, cases_by_subregion (choose within the page limit).
+
+\input{tables/descriptive_stats}
+\input{tables/subregions}
+\input{tables/keywords}
+
+\subsection{Documents and information needs}
+A document is one judgment: its title, metadata, linked state information and the paragraphs of its facts.
+Twelve information needs were defined, each with a query as a user would type it, a description and a narrative
+stating what is relevant and what is not, following the TREC topic format. IN1--IN7 were used in Section~\ref{sec:ir};
+they cover factual situations (IN6, IN7), concepts described in different words (IN1, IN3), procedural fairness (IN3),
+conflicting rights (IN2, IN4), and one need restricted by metadata (IN5, Southern European states, defined on the M49
+sub-region). IN8--IN12 were added for the final system because four of the first seven are already solved by the
+lexical setup (P@10 of 1). Their queries use everyday words, so their vocabulary is further from that of the facts.
 IN1--IN7 are used to \emph{choose} the final setup and IN8--IN12 to \emph{confirm} it.
+Table~\ref{tab:needs} lists the needs and their queries.
 
 \begin{table*}[t]
-  \caption{Information needs (description and narrative in the repository). IN5 is restricted to respondent states of
-  the M49 sub-region Southern Europe, or Cyprus.}
+  \caption{Information needs (description and narrative in the accompanying repository). IN5 is also restricted to
+  respondent states in the UN M49 sub-region Southern Europe, or Cyprus.}
   \label{tab:needs}
-  \footnotesize
-  \begin{tabular}{lp{0.36\textwidth}p{0.52\textwidth}}
+  \small
+  \begin{tabular}{lp{0.38\textwidth}p{0.5\textwidth}}
     \toprule
     Need & Title & Query \\
     \midrule
 IN1 & Confessions coerced by police ill-treatment & \texttt{confession coerced by police beating ill-treatment} \\
 IN2 & Journalists sanctioned for articles about public figures & \texttt{journalist convicted defamation article about politician public official} \\
-IN3 & Unfair trial: restricted access to evidence or witnesses & \texttt{fair trial no access to classified evidence unable to cross-examine witnesses} \\
+IN3 & Unfair trial due to restricted access to evidence or witnesses & \texttt{fair trial no access to classified evidence unable to cross-examine witnesses} \\
 IN4 & Bans on religious symbols and clothing & \texttt{ban on wearing religious symbols headscarf veil school workplace} \\
-IN5 & Overcrowded, unsanitary detention in Southern Europe & \texttt{overcrowded prison cells poor sanitary conditions} \\
+IN5 & Overcrowded and unsanitary detention in Southern European states & \texttt{overcrowded prison cells poor sanitary conditions} \\
 IN6 & Expulsion or extradition to a risk of torture & \texttt{extradition deportation risk of torture ill-treatment in receiving country} \\
 IN7 & Civilian casualties from bombardment and shelling & \texttt{aerial bombardment shelling civilians killed military operation} \\
     \midrule
@@ -124,68 +154,168 @@ IN12 & Legal recognition and rights of same-sex couples & \texttt{gay couple ref
 \end{table*}
 
 % =========================================================================================== %
-\section{Search System}\label{sec:system}
-\paragraph{Indexing.} Cases and paragraphs are indexed in Apache Solr~10 with an explicit schema (the guessed schema
-typed article codes as numbers and rejected ``P1-1''). Text fields exist twice through copy fields: with a minimal
-analyser (tokeniser, lowercase) and with an English chain (ASCII folding, possessives, stopwords, Porter
-stemming~\cite{porter}); states, articles, outcome and M49 sub-region are strings for filtering and faceting.
+\section{Lexical Retrieval}\label{sec:ir}
 
-\paragraph{Base setups.} All setups receive the same query and the same parameters for every need; none was tuned on
-the needs. \textbf{S0} (baseline) runs BM25~\cite{bm25} with extended DisMax on the facts and title with the minimal
-analyser; \textbf{S1} (lexical) changes only the analyser to the English chain. Five query-side variants of S1 (field
-weights, proximity, minimum match, BM25 $b$, a phrase boost) did not improve it in the first evaluation.
-\textbf{S2} (semantic) encodes every paragraph and the query with bge-small-en-v1.5~\cite{bge,sbert} (384
-dimensions). Paragraphs are the unit because cases exceed the model's 512 tokens while 99\% of paragraphs have fewer
-than 370 words. Solr returns the 3,000 nearest paragraphs (HNSW, cosine; need filters applied first) and a case scores
-as its best paragraph; on IN1--IN7 the top 10 equals that of an exact search. \textbf{S3} (hybrid) merges S1 and S2 by
-Reciprocal Rank Fusion~\cite{rrf}, $\sum 1/(60+\mathit{rank})$, which uses ranks because BM25 scores and similarities
-are on different scales. S1 and S2 share on average only 2.9 of their top-10 cases (none on IN2, IN9, IN11).
+\subsection{Indexing}
+Both document types are indexed in Apache Solr~10 with an explicit schema (Solr's guessed schema typed the article
+codes as numbers and rejected ``P1-1''). Free-text fields (facts, title, article names) are analysed text; states,
+articles, outcome and M49 sub-region are exact strings for filtering and faceting; dates and counts are numeric.
+Each text field exists twice through copy fields: once with a minimal analyser (standard tokenizer, lowercase) and
+once with an English chain (ASCII folding, lowercase, possessive removal, stopwords, Porter stemming~\cite{porter}),
+so all setups search the same index.
 
-\paragraph{Techniques.} Each is added alone to S3, so that the four share a base. \textbf{S3.1} (query reformulation)
-adds to the lexical side eight alternative terms per query written by a language model, as phrases at half weight;
+\subsection{Retrieval setups}
+All setups use Solr's extended DisMax parser and BM25~\cite{bm25}, receive the same query text, and apply the same
+parameters to every need. \textbf{S0} (basic) searches the facts and title with the minimal analyser.
+\textbf{S1} (improved) changes only the analyser to the English chain, so any difference between them comes from
+the analysis. Changes to the query side of S1 are studied in Section~\ref{sec:lexabl}.
+
+\subsection{Evaluation}
+The cases ranked in the top 10 of a setup were judged by one assessor against the need's narrative, on a
+three-level scale (2 relevant: the situation is central to the facts; 1 partially relevant; 0 not relevant), with a
+written reason per case and with the sheets shuffled so that setup and rank were hidden; the applicant's allegation
+counts, not the Court's decision. With pooling, the two compared setups are evaluated on their top-10 lists, and the
+relevant cases known for a need are those found by either of them (94 judged cases, 81 relevant). Recall,
+MAP@10 and the precision-recall curves are therefore relative to this pool. Binary measures count grades 1 and 2 as
+relevant; nDCG@10~\cite{ndcg} uses the grades as gains. Every measure was computed twice, by our scripts and by
+trec\_eval, with identical results.
+
+\input{tables/checkpoint_summary}
+\input{tables/checkpoint_p10}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/pr_checkpoint.pdf}
+  \caption{11-point interpolated precision-recall curves, mean over the seven needs (top-10 lists; recall relative
+  to the pool of S0 and S1).}
+  \label{fig:pr}
+\end{figure}
+
+\subsection{Discussion}
+S1 is better than S0 on every mean measure (Table~\ref{tab:checkpoint_summary}), its curve is at or above S0's at every
+recall level (Figure~\ref{fig:pr}), and it is never worse on a need (Table~\ref{tab:checkpoint_p10}). Without stopword
+removal, S0 matches almost every case on function words (IN4: 10,993 matches against 1,826 for S1), so common words
+weigh in the ranking; S1 also matches word variants (\emph{cell}/\emph{cells}). The gains concentrate on needs with
+ambiguous vocabulary: for IN2, S0 ranks two cases where the applicant is not a journalist; for IN3, S1 brings in four
+fully relevant cases and pushes down S0's first result, a dispute over expert evidence (nDCG@10 0.54 $\rightarrow$
+0.81); for IN4, S1 finds the face-veil ban case \emph{S.A.S.\ v.\ France} and retrieves all six relevant cases
+(MAP@10 0.75 $\rightarrow$ 1.00). IN1, IN5 and IN6 are saturated (every top-10 case of both setups is relevant) and
+cannot separate the setups; their MAP@10 is capped because they have 12--14 relevant cases for 10 positions. The
+remaining errors share a cause that lexical matching cannot resolve: the topic appears in the facts only as
+background, e.g.\ shootings during operations whose facts open with a ``heavy bombardment'' paragraph (IN7), or cases
+that mention religion without any restriction on it (IN4). Limitations: seven needs, the top 10 judged by one
+assessor without an agreement measure, recall relative to the pool, and no significance test.
+
+\subsection{Query-side changes}\label{sec:lexabl}
+S0 and S1 differ only in the analysis of the text. Five variants of S1 change the query side, with the judgments above
+(Table~\ref{tab:lexabl}; some of their top-10 cases are not judged, so P@10 is given as the interval between counting
+them all as not relevant and all as relevant). Field weights (S1a) and minimum match (S1c) lower P@10; proximity of
+word pairs (S1b) and a weaker BM25 length normalisation (S1d) are undecided. A phrase boost over the whole query has
+no effect: the ranking of all seven needs is identical to S1's. S1e, which combines the weights, the minimum match and
+that phrase boost, has the lowest P@10 among the fully judged variants; it loses on IN2 and IN3, like S1a, and on IN4,
+like S1c.
+
+\begin{table}[htbp]
+  \caption{Query-side variants of S1 on IN1--IN7 (one assessor). P@10 as an interval where top-10 cases are unjudged.}
+  \label{tab:lexabl}
+  \small
+  \begin{tabular}{llr}
+    \toprule
+    Setup & Change to S1 & P@10 \\
+    \midrule
+    S1 & none & 0.886 \\
+    S1a & field weights (introduction, rationale $\times 1.5$) & 0.800--0.814 \\
+    S1b & word-pair proximity (slop 3) & 0.671--0.886 \\
+    S1c & minimum match & 0.857 \\
+    S1d & BM25 $b=0.5$ instead of $0.75$ & 0.843--0.914 \\
+    S1e & weights, minimum match, phrase boost & 0.771 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% =========================================================================================== %
+\section{Final System}\label{sec:final}
+
+\subsection{Experimental questions}
+The errors of Section~\ref{sec:ir} come from a difference in vocabulary between queries and facts and from topics
+mentioned only as background. The final system is designed to answer four questions: (Q1) does semantic retrieval find
+relevant cases that lexical retrieval misses? (Q2) does a hybrid of the two improve on each? (Q3) which of four
+techniques improve the hybrid? (Q4) does a system that keeps only the techniques that help (S4) improve on the hybrid and on the lexical setup S1 on
+needs that were not used to choose it?
+
+\subsection{Base setups}
+\textbf{S1} is the lexical setup of Section~\ref{sec:ir}. \textbf{S2} (semantic) encodes every fact paragraph and the
+query with the bi-encoder bge-small-en-v1.5~\cite{bge,sbert} (384 dimensions, 512 tokens). Paragraphs are used as the
+unit because cases exceed that limit (median 1,033 words) while paragraphs rarely do (median 46 words; 1\% have more
+than 370). Solr returns the 3,000 nearest paragraphs (HNSW, cosine) and a case is scored by its best one; need filters
+are applied before the vector search. Its top 10 is identical to that of an exact search for IN1--IN7. \textbf{S3}
+(hybrid) merges the rankings of S1 and S2 by Reciprocal Rank Fusion~\cite{rrf}, $\sum 1/(60+\mathit{rank})$, which uses ranks because
+BM25 scores and similarities are on different scales. S1 and S2 return different cases: on average they share 2.9 of
+their top-10 cases (none on IN2, IN9, IN11).
+
+\subsection{Techniques}
+Each technique is added alone to the hybrid S3, so that the four are compared with the same base, with the same
+parameters for every need and none tuned on the needs. \textbf{S3.1} (query reformulation) adds to the lexical side
+eight alternative terms per query, written by a large language model, as phrases with half the weight of the query;
 some query words are rare in the facts (\emph{polluting} occurs in five cases, \emph{gay} in eleven). \textbf{S3.2}
-(multi-paragraph scoring) scores a case on the semantic side by the mean of its three nearest paragraphs, so a passing
-mention counts less. \textbf{S3.3} (HyDE~\cite{hyde}) searches the semantic side with the mean of the query vector and
-three hypothetical fact paragraphs written by the language model. \textbf{S3.4} re-orders the top 100 of S3 with a
-cross-encoder (ms-marco-MiniLM-L-6-v2~\cite{crossenc}) that reads the query with a paragraph; a case takes the best of
-its five nearest paragraphs~\cite{maxp}. The language model (Gemini) received only the query texts, without
-narratives, rankings or judgments, and its answers are stored unchanged.
-% TODO: Gemini model version.
+(multi-paragraph scoring) scores a case on the semantic side by the mean of its three nearest paragraphs, so that one
+passing mention counts less. \textbf{S3.3} (HyDE) searches the semantic side with the mean of the query vector and the
+vectors of three hypothetical fact paragraphs written by a language model~\cite{hyde}. \textbf{S3.4} re-orders the top
+100 of S3 with a cross-encoder (ms-marco-MiniLM-L-6-v2) that reads the query together with a paragraph~\cite{crossenc};
+a case takes the best score of its five nearest paragraphs~\cite{maxp}. The language model received a fixed prompt with
+the query texts only, without narratives, rankings or judgments, and its answers were stored unchanged (Gemini Hydrogen,
+used through its web interface on 25 November 2026);
+one answer was rejected by a format check and requested again, before any retrieval with it.
 
-\paragraph{Final setup.} \textbf{S4} is S3 with every technique whose S3.x has a higher mean nDCG@10 than S3 on
-IN1--IN7. The rule was fixed before any S3.x result was seen. All 16 combinations of the techniques were run and
-judged, so S4 is judged whatever it keeps, and each technique can be removed from it (ablation).
+\textbf{S4} is S3 with the techniques whose S3.x has a higher mean nDCG@10 than S3 on IN1--IN7. This rule was fixed
+before any result of S3.1--S3.4 was seen; nDCG@10 is used because it counts both the grade and the rank. All 16
+combinations of the techniques were run and judged, so S4 is judged whichever techniques are kept, and each technique can be removed from it (ablation).
 
-% =========================================================================================== %
-\section{Evaluation}\label{sec:eval}
-Each setup is scored on its top 10. The pool holds the top 10 of 22 runs over the twelve needs (S0--S4, the 16
-combinations and three runs of an earlier design): 472 cases. Each case was graded by three of the four authors
-against the need's narrative (2 relevant: the situation is central; 1 partially relevant; 0 not relevant), with a
-written reason, on sheets that show neither run nor rank; the applicant's allegation counts, not the Court's decision.
-The collective grade is the median. Binary measures count grades 1 and 2 as relevant; nDCG@10~\cite{ndcg} uses the
-grades as gains. Recall, MAP@10 and precision-recall curves are relative to the pool. Every measure was computed by our
-code and by trec\_eval, with identical results.
+\subsection{Evaluation protocol}
+The pool holds the top 10 of 22 runs over the twelve needs (S0--S2, the 16 combinations of techniques added to S3, which include S3.1--S3.4 and S4, and three runs that add
+reformulation to S1 or multi-paragraph scoring and HyDE to S2 alone): 472 cases. Four assessors take part and each case is
+judged by three of them, on the scale of Section~\ref{sec:ir}; sheets show neither run nor rank, and the collective
+grade is the median. Agreement is measured with Fleiss' kappa~\cite{fleiss} over cases with three grades and Cohen's
+kappa~\cite{cohen} per pair of assessors, before any discussion. The applicant's allegation counts, not the Court's
+decision. Binary measures count grades 1 and 2 as relevant; nDCG@10~\cite{ndcg} uses the grades as gains; recall,
+MAP@10 and precision-recall curves are relative to the pool. Every measure is computed by our scripts and by
+trec\_eval, with identical results.
 
-Agreement on relevant/not, measured before any discussion, is high: Fleiss' $\kappa$~\cite{fleiss} is 0.85 over 449
-cases with three grades, and Cohen's $\kappa$~\cite{cohen} is 0.80--0.90 for every pair; 78\% of the cases received
-the same grade from all three. Per need, $\kappa$ is low where almost every case is relevant (IN5: 96\% identical
-labels, $\kappa\approx0$), a known effect of skewed prevalence rather than disagreement.
-Disclosure: the grades and reasons of one author (RP) were first drafted with a language model and then reviewed by him,
-and 34 cases that two other authors (PP, EM) had not graded in time were drafted the same way and accepted by them;
-these 34 repeated judgments count in the qrels but not in the agreement figures above.
+Agreement on relevant/not, measured before any discussion, is high: Fleiss' $\kappa$ is 0.85 over 449 cases with three
+grades, and Cohen's $\kappa$ is 0.80--0.90 for every pair; 78\% of the cases received the same grade from all three.
+Per need, $\kappa$ is low where almost every case is relevant (IN5: 96\% identical labels, $\kappa\approx0$), a known
+effect of skewed prevalence rather than disagreement.
+Disclosure: the grades and reasons of one author (RP) were first drafted with a language model and then reviewed by
+him, and 17 cases that another author (EM) had not graded in time were drafted the same way and accepted by that
+author; these 17 repeated judgments count in the qrels but not in the agreement figures above. All other grades,
+including the cases added to the pool late, were given by the authors without a draft. Between the three authors who
+graded without a draft, Cohen's $\kappa$ is 0.81--0.90.
 
-% =========================================================================================== %
-\section{Results and Discussion}\label{sec:results}
-\input{tables/final_results}
-\input{tables/final_needs}
-
-Table~\ref{tab:final_results} gives the mean effectiveness and Table~\ref{tab:final_needs} the per-need results;
-Figure~\ref{fig:pr_final} shows the precision-recall curves. On IN1--IN7 most setups are above 0.9 nDCG@10 because
-IN1, IN5 and IN6 are saturated; the setups separate on IN8--IN12. With the larger pool and three assessors, the gain of
-the English analysis of the first evaluation holds: S1 is above S0 on both groups.
+\subsection{Results}
+\IfFileExists{tables/s4_choice.tex}{\input{tables/s4_choice}}{}
+\IfFileExists{tables/final_results.tex}{\input{tables/final_results}}{\emph{The relevance judgments are being completed;
+the tables of results are generated by \texttt{make final}.}}
+\IfFileExists{tables/final_per_need.tex}{\input{tables/final_per_need}}{}
+\IfFileExists{tables/final_ablation.tex}{\input{tables/final_ablation}}{}
+\IfFileExists{tables/final_rn.tex}{\input{tables/final_rn}}{}
+\IfFileExists{figures/pr_final.pdf}{\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{figures/pr_final.pdf}
+  \caption{11-point interpolated precision-recall curves of S1--S4 (top-10 lists; recall relative to the pool).}
+  \label{fig:pr_final}
+\end{figure}}{}
+Table~\ref{tab:final_results} gives the mean effectiveness, Tables~\ref{tab:final_per_need} and~\ref{tab:final_rn} the
+per-need results and relevance sequences, and Figure~\ref{fig:pr_final} the precision-recall curves. On IN1--IN7 most
+setups are above 0.9 nDCG@10 because IN1, IN5 and IN6 are saturated; the setups separate on IN8--IN12. MAP@10 stays below 0.5 because most needs have more than ten relevant cases in
+the pool, which ten results cannot all reach. With the larger
+pool and three assessors, the gain of the English analysis of Section~\ref{sec:ir} holds: S1 is above S0 on both
+groups (on IN1--IN7, P@10 0.914 against 0.871; Section~\ref{sec:ir} measured 0.886 against 0.829 with one assessor
+and a smaller pool).
+ Table~\ref{tab:overlap} shows how much each technique alters the top 10 of S3, which says nothing about its
+quality.
 
 \paragraph{Q1: does semantic search find what lexical search misses?} Where the wording is everyday, yes: on IN8--IN12
-S2 reaches 0.50 nDCG@10 against 0.41, and on IN11 S1 finds no relevant case while S2 finds three. Where the facts use
+S2 reaches 0.49 nDCG@10 against 0.41, and on IN11 S1 finds no relevant case while S2 finds three. Where the facts use
 the query's legal words, BM25 matches them exactly and S2 is worse (IN2: 0.65 against 1.00; IN4: 0.57 against 0.84;
 0.82 against 0.92 on IN1--IN7).
 
@@ -193,43 +323,57 @@ the query's legal words, BM25 matches them exactly and S2 is worse (IN2: 0.65 ag
 on IN1--IN7 it matches S1 (0.92). It avoids the failures of each first stage, such as S2 on IN4, although fusion can
 also bury the good cases of one side when the other is poor (IN11: 0.09).
 
-\paragraph{Q3: which techniques improve the hybrid?} On IN1--IN7, multi-paragraph scoring (+0.046), reformulation
-(+0.017) and the cross-encoder (+0.005) improve S3 and HyDE does not ($-0.039$), so S4 keeps the first three. On
-IN8--IN12 the order changes: HyDE is the best setup (0.72) and reformulation second (0.70), while multi-paragraph
-scoring (0.60) and the cross-encoder (0.58) do not improve S3. Only reformulation improves the hybrid on both groups:
-it adds the words the facts use for rare query terms. HyDE helps most where the query is far from the facts (IN9) and
-hurts where the query is already precise.
+\paragraph{Q3: which techniques improve the hybrid?} On IN1--IN7 (Table~\ref{tab:s4_choice}), multi-paragraph scoring
+(+0.046), reformulation (+0.017) and the cross-encoder (+0.005) improve S3 and HyDE does not ($-0.035$), so S4 keeps the
+first three. On IN8--IN12 the order changes: HyDE is the best setup (0.71) and reformulation second (0.70), while
+multi-paragraph scoring (0.59) and the cross-encoder (0.58) do not improve S3. Only reformulation improves the hybrid on
+both groups: it adds the words the facts use for rare query terms. HyDE helps most where the query is far from the
+facts (IN9) and hurts where the query is already precise.
 
 \paragraph{Q4: does S4 confirm?} Partly. On IN8--IN12 it is above the lexical setup (0.55 against 0.41) but below the
-hybrid (0.60). The ablation (Table~\ref{tab:final_ablation}) identifies the cause: without the cross-encoder, the
-same combination reaches 0.96 on IN1--IN7 and 0.76 on IN8--IN12, while removing reformulation or multi-paragraph
-scoring changes little. The cross-encoder's gain alone was within noise, and the rule keeps any gain; trained on web
-questions, it re-orders an already good list badly on legal facts (IN9: 0.48~$\rightarrow$~0.12; IN12: 0.97
-$\rightarrow$~0.77). We keep S4 as defined, since choosing again on IN8--IN12 would use the confirmation needs.
+hybrid (0.60). The ablation (Table~\ref{tab:final_ablation}; its pool is smaller, so S4's values differ slightly from
+Table~\ref{tab:final_results}) identifies the cause: without the cross-encoder, the same combination reaches 0.96 on
+IN1--IN7 and 0.76 on IN8--IN12, while removing reformulation or multi-paragraph scoring changes little. The
+cross-encoder's gain alone was within noise, and the rule keeps any gain; trained on web questions, it re-orders an
+already good list badly on legal facts (IN9: 0.68~$\rightarrow$~0.15; IN12: 0.98~$\rightarrow$~0.77). We keep S4 as
+defined, since choosing again on IN8--IN12 would use the confirmation needs.
 
-\begin{figure}[t]
-  \centering
-  \includegraphics[width=\columnwidth]{figures/pr_final.pdf}
-  \caption{11-point interpolated precision-recall curves (top 10; recall relative to the pool).}
-  \label{fig:pr_final}
-\end{figure}
+\begin{table}[htbp]
+  \caption{Number of top-10 cases shared by two setups (mean over the twelve needs).}
+  \label{tab:overlap}
+  \small
+  \begin{tabular}{lr}
+    \toprule
+    Setups & Shared \\
+    \midrule
+    S1, S2 & 2.9 \\
+    S3, S3.1 (reformulation) & 7.3 \\
+    S3, S3.2 (multi-paragraph) & 8.2 \\
+    S3, S3.3 (HyDE) & 6.2 \\
+    S3, S3.4 (cross-encoder) & 4.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
-\input{tables/final_ablation}
+\subsection{Limitations}
+Seven needs choose and five confirm, without a significance test, so small differences are noise. The queries of IN8--IN12 use everyday words on purpose, which favours semantic retrieval; IN12 is kept as a control
+because S1 already ranks it well. Multi-paragraph scoring was partly motivated by one wrong result of S2 on IN4, and
+the wording of the language-model prompts was written after inspecting rankings. The first assessor had graded part of
+the pool before the new runs existed and can recognise the cases added later. Recall and MAP are relative to the pool.
 
-\paragraph{Limitations.} Seven needs choose and five confirm, without a significance test, so small differences are
-noise. IN8--IN12 use everyday words on purpose, which favours semantic search; IN12 is kept as a control. The wording of
-the language-model prompts and the idea of multi-paragraph scoring came after inspecting some rankings. One assessor
-graded part of the pool before the new runs existed. Recall and MAP are relative to the pool.
-
-% =========================================================================================== %
 \section{Conclusions}
-We built a search system over 11,000 ECtHR judgments, linked to two external sources and indexed in Solr, and
-evaluated nine setups on twelve needs with three assessors per case. Lexical and semantic search find different
-cases, and their hybrid is the most robust setup; query reformulation is the only technique that improves it on both
-groups of needs. Choosing techniques one at a time on seven needs did not transfer: a re-ranker with a negligible gain
-alone harmed the combination. A hybrid with reformulation and multi-paragraph scoring, without the re-ranker, is the
-candidate to test on new needs, together with a legal-domain re-ranker, more needs and significance tests.
+A search system over 11,000 ECtHR judgments was built from a prepared dataset linked to two external sources and
+indexed in Solr. Replacing a lowercase-only analyser with an English chain (stopwords, stemming, accent folding)
+improves every measure on seven information needs without hurting any need, while none of the
+query-side changes judged in full improves on it. Semantic and hybrid retrieval and four techniques added to the hybrid are implemented,
+and the final system keeps the techniques that improved it on the first seven needs.
+Lexical and semantic search find different cases, and their hybrid is the most robust setup; query reformulation is
+the only technique that improves it on both groups of needs. Choosing techniques one at a time on seven needs did not
+transfer: a re-ranker with a negligible gain alone harmed the combination. A hybrid with reformulation and
+multi-paragraph scoring, without the re-ranker, is the candidate to test on new needs, together with a legal-domain
+re-ranker, more needs and significance tests.
 
+\clearpage
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{references}
 
